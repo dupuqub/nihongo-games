@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanji trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+/* Only what the kanji game adds on top of the shared look. */
+.chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.chapters button{text-align:left;font:600 14px/1.3 Inter,sans-serif;min-height:56px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chapters button small{display:block;font:700 15px "Zen Maru Gothic",sans-serif;color:var(--soft);margin-top:2px}
+.chapters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chapters button[aria-pressed=true] small{color:var(--bg);opacity:.75}
+.pick{display:flex;gap:16px;margin-top:4px}
+.pick button{background:none;border:0;color:var(--soft);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:8px 0}
+.seg button:disabled{opacity:.45;cursor:default}
+.options.meaning button{font:600 17px/1.25 Inter,sans-serif;padding:8px}
+.chip span{display:block;max-width:110px}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ============ SETUP ============ -->
+<section id="setup">
+  <div class="top"><a href="../">← Nihongo games</a></div>
+  <h1>Kanji trainer</h1>
+  <p class="lede">Pick a level and the chapters you want to train.</p>
+
+  <div class="field"><span>Level</span>
+    <div class="seg" id="levels"></div>
+  </div>
+
+  <div class="field"><span>Chapters</span>
+    <div class="chapters" id="chapters"></div>
+    <div class="pick"><button id="all">Select all</button><button id="none">Clear</button></div>
+  </div>
+
+  <div class="field"><span>Answer with</span>
+    <div class="seg" data-setting="answer">
+      <button data-v="reading">Reading <span class="jp">(かな)</span></button>
+      <button data-v="meaning">Meaning</button>
+    </div>
+  </div>
+  <div class="field"><span>Length</span>
+    <div class="seg" data-setting="length">
+      <button data-v="round">One round</button>
+      <button data-v="endless">Endless</button>
+    </div>
+  </div>
+
+  <button class="big" id="start">Start</button>
+  <p class="small" id="lastRound"></p>
+</section>
+
+<!-- ============ PLAY ============ -->
+<section id="play" hidden>
+  <div class="top">
+    <span class="small" id="count"></span>
+    <button id="stop">End round</button>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+  <div class="kana" id="kanji"></div>
+  <div class="note" id="note"></div>
+  <div class="options" id="options"></div>
+</section>
+
+<!-- ============ END ============ -->
+<section id="end" hidden>
+  <div class="top"><a href="../">← Nihongo games</a></div>
+  <div class="score" id="score"></div>
+  <p class="lede" id="scoreLine"></p>
+
+  <div id="improvedBox"><h2>Got right this time</h2><div class="chips" id="improved"></div></div>
+  <div id="missedBox"><h2>Missed</h2><div class="chips" id="missed"></div></div>
+
+  <button class="big" id="again">Play again</button>
+  <button class="ghost" id="retry">Practice only the missed ones</button>
+
+  <h2>Chapters you picked</h2>
+  <div class="grid" id="grid"></div>
+  <p class="small">Green: you know it. Red: still weak. Faded: not seen yet.<br>
+    Progress is saved in this browser. <button id="reset">Reset kanji progress</button></p>
+</section>
+
+</main>
+
+<script src="data.js"></script>
+<script>
+{
+const LEVELS = window.KANJI_LEVELS;
+
+// ================= STORAGE =================
+const KEY = 'kanji-trainer-v1';
+const DEFAULTS = { cards: {}, settings: { level: 'N5', chapters: [0], answer: 'reading', length: 'round' }, lastRound: null };
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    return { ...DEFAULTS, ...s, settings: { ...DEFAULTS.settings, ...(s.settings || {}) } };
+  } catch { return structuredClone(DEFAULTS); }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+const state = load();
+// Per kanji: box (0-5), right/wrong counts, last result, last time seen.
+const card = k => state.cards[k] || { box: 0, right: 0, wrong: 0, lastResult: null, lastSeen: 0 };
+const BOX_WAIT_MIN = [0, 2, 10, 60 * 24, 60 * 24 * 3, 60 * 24 * 7];
+
+// ================= HELPERS =================
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function showScreen(id) { for (const s of ['setup', 'play', 'end']) $(s).hidden = s !== id; }
+
+// A question: { k: '食', reading: 'た', meaning: 'eat (食べる)' }
+const toQ = ([k, reading, meaning]) => ({ k, reading, meaning });
+const chaptersOf = level => LEVELS[level] || [];
+function selectedQuestions() {
+  const chs = chaptersOf(state.settings.level);
+  return state.settings.chapters.filter(i => chs[i]).flatMap(i => chs[i].kanji.map(toQ));
+}
+// Wrong options come from the whole level, so they stay plausible.
+const levelQuestions = () => chaptersOf(state.settings.level).flatMap(c => c.kanji.map(toQ));
+
+// ================= SETUP =================
+function renderSetup() {
+  $('levels').innerHTML = Object.keys(LEVELS).map(l =>
+    `<button data-v="${l}" aria-pressed="${l === state.settings.level}" ${LEVELS[l] ? '' : 'disabled'}>${l}${LEVELS[l] ? '' : ' · soon'}</button>`
+  ).join('');
+
+  $('chapters').innerHTML = chaptersOf(state.settings.level).map((c, i) =>
+    `<button data-i="${i}" aria-pressed="${state.settings.chapters.includes(i)}">${i + 1}. ${c.name}<small>${c.kanji.slice(0, 5).map(k => k[0]).join(' ')}</small></button>`
+  ).join('');
+
+  document.querySelectorAll('.seg[data-setting]').forEach(seg => {
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.settings[seg.dataset.setting]));
+  });
+
+  const n = selectedQuestions().length;
+  $('start').disabled = !n;
+  $('start').textContent = n ? `Start · ${n} kanji` : 'Pick at least one chapter';
+  const lr = state.lastRound;
+  $('lastRound').textContent = lr ? `Last round: ${lr.right}/${lr.total}` : '';
+}
+
+$('levels').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  state.settings.level = b.dataset.v; state.settings.chapters = [0]; save(); renderSetup();
+});
+$('chapters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = Number(b.dataset.i), list = state.settings.chapters;
+  state.settings.chapters = list.includes(i) ? list.filter(x => x !== i) : [...list, i].sort((a, b) => a - b);
+  save(); renderSetup();
+});
+$('all').addEventListener('click', () => { state.settings.chapters = chaptersOf(state.settings.level).map((_, i) => i); save(); renderSetup(); });
+$('none').addEventListener('click', () => { state.settings.chapters = []; save(); renderSetup(); });
+document.querySelectorAll('.seg[data-setting]').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.settings[seg.dataset.setting] = b.dataset.v; save(); renderSetup();
+}));
+
+// ================= ROUND =================
+let round = null, locked = false;
+
+function startRound(onlyThese) {
+  const all = selectedQuestions();
+  const deck = onlyThese ? all.filter(q => onlyThese.includes(q.k)) : all;
+  round = { deck: shuffle(deck), pool: all, i: 0, results: [], endless: !onlyThese && state.settings.length === 'endless' };
+  showScreen('play');
+  nextQuestion();
+}
+
+function pickEndless(prev) {
+  const now = Date.now();
+  let best = null, bestScore = Infinity;
+  for (const q of round.pool) {
+    if (q.k === prev && round.pool.length > 1) continue;
+    const c = card(q.k);
+    let score = Math.random();
+    if (!c.lastSeen) score -= 5;
+    else if (now - c.lastSeen >= BOX_WAIT_MIN[c.box] * 60000) score -= 10 + (5 - c.box);
+    if (c.lastResult === 'wrong') score -= 3;
+    if (score < bestScore) { bestScore = score; best = q; }
+  }
+  return best;
+}
+
+function nextQuestion() {
+  locked = false;
+  let q;
+  if (round.endless) {
+    q = pickEndless(round.current?.k);
+    $('count').textContent = `${round.results.length} answered`;
+    $('progress').style.width = '0%';
+  } else {
+    if (round.i >= round.deck.length) return finishRound();
+    q = round.deck[round.i];
+    $('count').textContent = `${round.i + 1} / ${round.deck.length}`;
+    $('progress').style.width = `${(round.i / round.deck.length) * 100}%`;
+  }
+  round.current = q;
+  $('kanji').textContent = q.k;
+  $('note').textContent = '';
+
+  // Four options. Skip any wrong option that matches the right one
+  // (e.g. 火 and 日 can both read ひ) so there's never two correct buttons.
+  const field = state.settings.answer;
+  const correct = q[field];
+  const others = [...new Set(shuffle(levelQuestions()).map(x => x[field]))].filter(a => a !== correct).slice(0, 3);
+  const opts = shuffle([correct, ...others]);
+  $('options').className = 'options' + (field === 'reading' ? ' kanaAns' : ' meaning');
+  $('options').innerHTML = opts.map(o => `<button data-a="${o}">${o}</button>`).join('');
+}
+
+function answer(btn) {
+  if (locked) return;
+  locked = true;
+  const q = round.current;
+  const correct = q[state.settings.answer];
+  const ok = btn.dataset.a === correct;
+
+  for (const b of $('options').children) {
+    b.disabled = true;
+    if (b.dataset.a === correct) b.classList.add('good');
+  }
+  if (!ok) btn.classList.add('bad');
+
+  // Always show both reading and meaning after answering: that's the lesson.
+  const before = card(q.k);
+  const wasWrongBefore = before.lastResult === 'wrong';
+  const info = `${q.k} · ${q.reading} · ${q.meaning}`;
+  $('note').textContent =
+    ok && wasWrongBefore ? `Missed it last time, not now. ${info}` :
+    !ok && wasWrongBefore ? `Missed again. ${info}` : info;
+
+  state.cards[q.k] = {
+    ...before,
+    box: ok ? Math.min(5, before.box + 1) : 0,
+    right: before.right + (ok ? 1 : 0),
+    wrong: before.wrong + (ok ? 0 : 1),
+    lastResult: ok ? 'right' : 'wrong',
+    lastSeen: Date.now(),
+  };
+  save();
+
+  round.results.push({ q, ok, wasWrongBefore });
+  round.i++;
+  setTimeout(nextQuestion, ok ? 1100 : 2200);
+}
+
+$('options').addEventListener('click', e => { const b = e.target.closest('button'); if (b) answer(b); });
+document.addEventListener('keydown', e => {
+  if ($('play').hidden) return;
+  const b = $('options').children[Number(e.key) - 1];
+  if (b) answer(b);
+});
+
+// ================= END =================
+const chip = (q, cls) => `<div class="chip ${cls}"><b>${q.k}</b><span>${q.reading} · ${q.meaning}</span></div>`;
+
+function finishRound() {
+  const res = round.results;
+  const right = res.filter(r => r.ok).length;
+  const missed = res.filter(r => !r.ok);
+  const improved = res.filter(r => r.ok && r.wasWrongBefore);
+  if (!round.endless && res.length) { state.lastRound = { right, total: res.length, at: Date.now() }; save(); }
+
+  $('score').innerHTML = `${right}<small> / ${res.length}</small>`;
+  $('scoreLine').textContent = !res.length ? 'No answers this time.' : missed.length ? `${missed.length} to work on.` : 'Clean round. Every one right.';
+  $('improvedBox').hidden = !improved.length;
+  $('improved').innerHTML = improved.map(r => chip(r.q, 'good')).join('');
+  $('missedBox').hidden = !missed.length;
+  $('missed').innerHTML = missed.map(r => chip(r.q, 'bad')).join('');
+  $('retry').hidden = !missed.length;
+  $('retry').onclick = () => startRound(missed.map(r => r.q.k));
+
+  $('grid').innerHTML = selectedQuestions().map(q => {
+    const c = card(q.k);
+    const cls = !c.lastSeen ? 'new' : (c.lastResult === 'wrong' || c.box < 2) ? 'weak' : 'ok';
+    return `<div class="cell ${cls}" title="${q.reading} · ${q.meaning}">${q.k}</div>`;
+  }).join('');
+  showScreen('end');
+}
+
+$('start').addEventListener('click', () => startRound());
+$('again').addEventListener('click', () => { renderSetup(); showScreen('setup'); });
+$('stop').addEventListener('click', finishRound);
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if (b.dataset.armed) { state.cards = {}; state.lastRound = null; save(); b.textContent = 'Progress erased'; delete b.dataset.armed; finishRound(); }
+  else { b.textContent = 'Tap again to erase kanji progress'; b.dataset.armed = 1; }
+});
+
+renderSetup();
+showScreen('setup');
+}
+</script>
+</body>
+</html>

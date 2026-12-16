@@ -1,0 +1,52 @@
+/* Shared look for every Nihongo game. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#16130f);--ink:light-dark(#1d1a16,#f3ede2);--soft:light-dark(#6d655a,#a99f90);--card:light-dark(#fff,#221e18);--line:light-dark(#e6ddcd,#3a332a);--red:#d6382d;--green:#2f8f5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px max(5vw,16px) 40px}
+a{color:inherit}
+main{width:100%;max-width:520px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.top a{color:var(--soft);text-decoration:none;font-size:14px}
+.top button{background:none;border:0;color:var(--soft);font:inherit;font-size:14px;cursor:pointer;padding:10px 0}
+h1{font:700 40px/1.05 "Zen Maru Gothic",sans-serif;margin:24px 0 8px}
+h2{font:700 18px "Zen Maru Gothic",sans-serif;margin:28px 0 10px}
+.lede{color:var(--soft);margin:0 0 24px}
+.jp{font-family:"Zen Maru Gothic",sans-serif;font-weight:700}
+
+/* Setup */
+.field{margin-bottom:18px}
+.field > span{display:block;font-size:14px;color:var(--soft);margin-bottom:6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg button{font:600 15px Inter,sans-serif;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.big{width:100%;margin-top:10px;font:700 18px Inter,sans-serif;min-height:56px;border:0;border-radius:16px;background:var(--red);color:#fff;cursor:pointer}
+.ghost{width:100%;margin-top:8px;font:600 16px Inter,sans-serif;min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+
+/* Play */
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .2s}
+.kana{font:700 clamp(110px,34vw,170px)/1 "Zen Maru Gothic",serif;text-align:center;margin:36px 0 8px}
+.note{text-align:center;min-height:26px;font-size:15px;color:var(--soft)}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.options button{font:600 24px Inter,sans-serif;min-height:76px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.options.kanaAns button{font:700 36px "Zen Maru Gothic",sans-serif}
+.options button.good{border-color:var(--green);background:var(--green);color:#fff}
+.options button.bad{border-color:var(--red);background:var(--red);color:#fff}
+.options button:disabled{cursor:default}
+
+/* End */
+.score{font:700 72px/1 "Zen Maru Gothic",sans-serif;margin:28px 0 4px}
+.score small{font-size:28px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:12px;padding:6px 10px;background:var(--card);border:1px solid var(--line);text-align:center;min-width:56px}
+.chip b{display:block;font:700 26px/1.2 "Zen Maru Gothic",sans-serif}
+.chip span{font-size:12px;color:var(--soft)}
+.chip.bad{border-color:var(--red)}
+.chip.good{border-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}
+.cell{border-radius:10px;padding:4px 0;text-align:center;font:700 20px "Zen Maru Gothic",sans-serif;background:var(--card);border:1px solid var(--line)}
+.cell.new{opacity:.4}
+.cell.weak{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--card))}
+.cell.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--card))}
+.small{font-size:13px;color:var(--soft)}
+.small button{background:none;border:0;color:var(--soft);text-decoration:underline;font:inherit;cursor:pointer;padding:8px 0}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
