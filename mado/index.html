@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Installable as a phone app ("Add to Home screen"). -->
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f1e6d2">
+<meta name="apple-mobile-web-app-title" content="Nihongo">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>窓 Mado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1a16;--paper:#fbf6ea;--red:#d6382d;--green:#2f8f5b}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column;max-width:620px;margin:0 auto;position:relative;overflow:hidden}
+
+/* ---- Room: wall, window, sill, buddy ---- */
+#roomBox{position:relative;flex:none;height:min(52vh,71vw,440px)}
+#roomBox svg{width:100%;height:100%;display:block}
+.buddy{transform-origin:0 0;animation:bob 3.2s ease-in-out infinite}
+.buddy.happy{animation:hop .5s ease-out 2}
+.pulse{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bob{50%{transform:translateY(-2px)}}
+@keyframes hop{40%{transform:translateY(-12px)}}
+@keyframes pulse{50%{opacity:.55;transform:scale(.85)}}
+
+/* Speech bubble from the buddy. Tap it to hear again. */
+#bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:20px;padding:8px 18px 10px;box-shadow:0 6px 16px #0003;text-align:center;font-weight:700;font-size:clamp(24px,7vw,34px);line-height:1.15;white-space:nowrap;cursor:pointer;transition:opacity .2s}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+#bubble small{display:block;font:500 13px system-ui,sans-serif;color:#8d8272;margin-top:2px}
+#bubble[hidden]{display:none}
+
+/* ---- Desk ---- */
+#desk{flex:1;min-height:0;overflow:auto;padding:18px max(4vw,14px) calc(18px + env(safe-area-inset-bottom));
+  background:repeating-linear-gradient(92deg,#0000 0 22px,#ffffff08 22px 23px,#0000 23px 61px,#00000010 61px 62px),linear-gradient(#a8703f,#8a5733 30%,#6f4428);
+  box-shadow:inset 0 10px 14px -8px #0008}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.card{background:var(--paper);border-radius:14px;box-shadow:0 4px 0 #d9ccb0,0 8px 14px #0004;border:0;cursor:pointer;font:inherit;color:inherit;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.card:active{transform:translateY(2px);box-shadow:0 2px 0 #d9ccb0,0 4px 8px #0004}
+.pic{width:min(38vw,150px);height:min(42vw,166px);font-size:min(17vw,72px)}
+.pic.glow{box-shadow:0 0 0 4px #fff59a,0 0 30px 8px #fff59acc,0 8px 14px #0004}
+.pic.right{box-shadow:0 0 0 5px var(--green),0 8px 14px #0004}
+.pic.wrong{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px) rotate(-3deg)}75%{transform:translateX(7px) rotate(3deg)}}
+.pic.enter{animation:deal .35s ease-out both}
+@keyframes deal{from{transform:translateY(30px) rotate(-6deg);opacity:0}}
+
+/* Lesson postcards on the home desk */
+.post{width:min(28vw,160px);aspect-ratio:3/4;font-size:min(7vw,30px);gap:2px;padding:8px}
+.post .em{line-height:1.2}
+.post.locked{background:radial-gradient(circle at 50% 100%,#0000 9px,#2a4d8f 10px 12px,#0000 13px) 0 0/22px 11px,#3a5fa3;box-shadow:0 4px 0 #253f6e,0 8px 14px #0004;cursor:default;color:#fff8}
+.post.next{animation:nudge 2.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-4px) rotate(-1deg)}}
+.hanko{position:absolute;right:6px;bottom:6px;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--red);color:var(--red);font-size:17px;display:grid;place-items:center;transform:rotate(-12deg);opacity:.85}
+
+/* Small icon buttons on the wall */
+.icon{position:absolute;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:#fff9;backdrop-filter:blur(4px);font-size:20px;cursor:pointer;z-index:5}
+#gear{right:10px}#back{left:10px}
+
+/* Choosing buddy / home */
+.choice{width:min(27vw,130px);aspect-ratio:1;padding:6px}
+.choice[aria-pressed=true]{box-shadow:0 0 0 4px var(--red),0 8px 14px #0004}
+.choice svg{width:100%;height:78%}
+.choice span{font-size:14px}
+.home{width:min(40vw,190px);aspect-ratio:4/3;padding:6px;overflow:hidden}
+.home svg{width:100%;height:100%;border-radius:8px}
+.go{width:76px;height:76px;border-radius:50%;background:var(--red);color:#fff;font-size:30px;box-shadow:0 4px 0 #9e2a21,0 8px 14px #0005;margin:18px auto 0}
+.label{color:#f6e7cf;text-align:center;font-size:15px;margin:14px 0 8px;opacity:.9}
+.toggle{background:var(--paper);border-radius:999px;padding:10px 18px;font-size:15px}
+.toggle[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+
+/* Growing up / finished overlay */
+#overlay{position:absolute;inset:0;background:#0009;display:grid;place-items:center;z-index:10;cursor:pointer}
+#overlay[hidden]{display:none}
+#overlay svg{width:min(70vw,320px);height:min(70vw,320px);animation:grow 1.2s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes grow{from{transform:scale(.4);opacity:0}}
+.petal{position:absolute;top:-20px;width:14px;height:10px;background:#ffc0cf;border-radius:10px 0;animation:fall linear forwards;pointer-events:none;z-index:11}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="roomBox"></div>
+  <button class="icon" id="back" hidden aria-label="back">←</button>
+  <button class="icon" id="gear" aria-label="settings">⚙</button>
+  <div id="bubble" hidden></div>
+  <div id="desk"></div>
+  <div id="overlay" hidden></div>
+</div>
+
+<script src="words.js"></script>
+<script src="art.js"></script>
+<script>
+{
+const LESSONS = window.MADO_LESSONS;
+const { room, BUDDIES, timeOfDay } = window.MADO_ART;
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ================= SAVED STATE =================
+// words are keyed by their Tokyo kana, so switching home keeps progress.
+const KEY = 'mado-v1';
+const DEFAULTS = { buddy: null, home: null, romaji: false, done: [], words: {} };
+function load() { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return structuredClone(DEFAULTS); } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+const state = load();
+
+// ================= GROWING UP =================
+// The buddy grows with the number of words you've learned (finished lessons × their words).
+const GROW_AT = [0, 5, 15, 25]; // words needed for stage 0, 1, 2, 3
+const learnedCount = () => LESSONS.filter(l => state.done.includes(l.id)).reduce((n, l) => n + l.words.length, 0);
+const stage = () => GROW_AT.filter(n => learnedCount() >= n).length - 1;
+
+// ================= WORDS =================
+// The form of a word for the chosen home: Osaka uses its own form when there is one.
+function form(w) {
+  const o = state.home === 'osaka' && w.osaka;
+  return { key: w.kana, pic: w.pic, kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji };
+}
+
+// ================= VOICE =================
+// Uses the phone's own Japanese voice (Web Speech). If there's none, the bubble still shows the word.
+let jaVoice = null;
+function pickVoice() { jaVoice = speechSynthesis?.getVoices().find(v => v.lang?.toLowerCase().startsWith('ja')) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text) {
+  return new Promise(done => {
+    if (!('speechSynthesis' in window)) return setTimeout(done, 900);
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace('？', ''));
+    u.lang = 'ja-JP'; if (jaVoice) u.voice = jaVoice; u.rate = 0.85; u.pitch = 1.15;
+    const fallback = setTimeout(done, 2500);
+    u.onend = () => { clearTimeout(fallback); done(); };
+    speechSynthesis.speak(u);
+  });
+}
+
+// ================= DRAWING =================
+let happy = false;
+// ?time=night (or morning/day/evening) previews another time of day.
+const previewTime = new URLSearchParams(location.search).get('time');
+function drawRoom() {
+  const b = BUDDIES[state.buddy || 'kabutomushi'];
+  $('roomBox').innerHTML = room({ home: state.home || 'tokyo', buddySvg: b.draw(stage(), happy), time: previewTime || timeOfDay() });
+  placeBubble();
+}
+setInterval(drawRoom, 10 * 60 * 1000); // the sky follows the clock
+
+let bubbleWord = null;
+function bubble(f, ask = false) {
+  bubbleWord = f;
+  if (!f) { $('bubble').hidden = true; return; }
+  const text = f.kana.replace('？', '') + (ask ? '？' : '');
+  $('bubble').innerHTML = `${text}${state.romaji ? `<small>${f.romaji.replace('?', '')}${ask ? '?' : ''}</small>` : ''}`;
+  $('bubble').hidden = false;
+  placeBubble();
+}
+// Put the bubble just above the buddy, wherever the window ended up on screen.
+function placeBubble() {
+  const g = document.querySelector('.buddy'); if (!g || $('bubble').hidden) return;
+  const r = g.getBoundingClientRect(), app = $('app').getBoundingClientRect();
+  const x = Math.min(Math.max(r.left + r.width / 2 - app.left, 90), app.width - 90);
+  $('bubble').style.left = x + 'px';
+  $('bubble').style.top = (r.top - app.top - 10) + 'px';
+}
+addEventListener('resize', placeBubble);
+$('bubble').addEventListener('click', () => bubbleWord && say(bubbleWord.kana));
+
+function cheer() { happy = true; drawRoom(); setTimeout(() => { happy = false; drawRoom(); }, 900); }
+
+function petals(n = 26) {
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = 2.5 + Math.random() * 2.5 + 's';
+    p.style.animationDelay = Math.random() * 1.2 + 's';
+    $('app').append(p); setTimeout(() => p.remove(), 6500);
+  }
+}
+
+// A tiny SVG of a buddy for cards. Uses the gradients defined in the room SVG.
+const miniBuddy = (id, st = 3) => `<svg viewBox="-45 -80 90 90">${BUDDIES[id].draw(st, false)}</svg>`;
+
+// ================= SCREENS =================
+let token = 0; // bumps when leaving a lesson, so its pending steps stop
+
+function showHome() {
+  token++;
+  $('back').hidden = true; $('gear').hidden = false; bubble(null);
+  if (!state.buddy || !state.home) return showSettings(true);
+  drawRoom();
+  const firstOpen = LESSONS.findIndex(l => !state.done.includes(l.id));
+  $('desk').innerHTML = `<div class="row">${LESSONS.map((l, i) => {
+    const locked = i > 0 && !state.done.includes(LESSONS[i - 1].id);
+    if (locked) return `<div class="card post locked">🔒</div>`;
+    const done = state.done.includes(l.id);
+    return `<button class="card post ${i === firstOpen ? 'next' : ''}" data-i="${i}">
+      ${l.words.slice(0, 3).map(w => `<span class="em">${w.pic}</span>`).join('')}
+      ${done ? '<span class="hanko">済</span>' : ''}</button>`;
+  }).join('')}</div>`;
+  // The buddy invites you to the next postcard.
+  if (firstOpen >= 0) bubble({ kana: 'いこう！', romaji: 'ikō!' });
+}
+$('desk').addEventListener('click', e => {
+  const b = e.target.closest('.post[data-i]');
+  if (b) runLesson(Number(b.dataset.i));
+});
+
+// Settings and first-time setup share one screen: pick buddy, pick home.
+function showSettings(firstTime = false) {
+  token++;
+  bubble(null); $('gear').hidden = true; $('back').hidden = firstTime;
+  drawRoom();
+  const homes = [['tokyo', 'とうきょう'], ['osaka', 'おおさか']];
+  $('desk').innerHTML = `
+    <div class="row">${Object.keys(BUDDIES).map(id => `<button class="card choice" data-buddy="${id}" aria-pressed="${state.buddy === id}">${miniBuddy(id)}<span>${BUDDIES[id].label}</span></button>`).join('')}</div>
+    <div class="label">🏠</div>
+    <div class="row">${homes.map(([id, name]) => `<button class="card home" data-home="${id}" aria-pressed="${state.home === id}" style="${state.home === id ? 'box-shadow:0 0 0 4px var(--red),0 8px 14px #0004' : ''}">${room({ home: id, buddySvg: '' })}<span style="font-size:14px">${name}</span></button>`).join('')}</div>
+    <div class="row" style="margin-top:16px">
+      <button class="card toggle" id="romaji" aria-pressed="${state.romaji}">romaji</button>
+      ${firstTime ? '' : '<button class="card toggle" id="reset">リセット</button>'}
+    </div>
+    ${firstTime ? `<button class="card go" id="go" ${state.buddy && state.home ? '' : 'disabled style="opacity:.4"'}>▶</button>` : ''}`;
+  $('desk').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.buddy) { state.buddy = b.dataset.buddy; save(); showSettings(firstTime); say(BUDDIES[state.buddy].label); }
+    else if (b.dataset.home) { state.home = b.dataset.home; save(); showSettings(firstTime); }
+    else if (b.id === 'romaji') { state.romaji = !state.romaji; save(); showSettings(firstTime); }
+    else if (b.id === 'reset') {
+      if (b.dataset.armed) { Object.assign(state, structuredClone(DEFAULTS)); save(); showSettings(true); }
+      else { b.dataset.armed = 1; b.textContent = 'リセット？ ✓'; }
+    }
+    else if (b.id === 'go') { $('desk').onclick = null; showHome(); }
+  };
+}
+$('gear').addEventListener('click', () => showSettings(false));
+$('back').addEventListener('click', () => { $('desk').onclick = null; showHome(); });
+
+// ================= A LESSON =================
+// 1) Listen: the buddy shows each thing and says its name.
+// 2) Your turn: the buddy asks for a word, you tap the picture. Each word needs 2 right.
+//    A wrong tap never says "wrong": the buddy just shows the right one again.
+function cards(list, cls = '') {
+  $('desk').innerHTML = `<div class="row" style="min-height:100%;align-content:center">${list.map((f, i) =>
+    `<button class="card pic enter ${cls}" data-k="${f.key}" style="animation-delay:${i * 60}ms">${f.pic}</button>`).join('')}</div>`;
+}
+function tapCard(my) {
+  return new Promise(resolve => {
+    $('desk').onclick = e => { const b = e.target.closest('.pic'); if (b && my === token) { $('desk').onclick = null; resolve(b); } };
+  });
+}
+
+async function runLesson(i) {
+  const my = ++token;
+  const alive = () => my === token;
+  $('back').hidden = false; $('gear').hidden = true;
+  const lesson = LESSONS[i];
+  const words = lesson.words.map(form);
+
+  for (const f of words) {
+    if (!alive()) return;
+    cards([f], 'glow'); bubble(f); await say(f.kana); await wait(650);
+  }
+
+  const need = Object.fromEntries(words.map(f => [f.key, 2]));
+  const queue = shuffle([...words]);
+  let turn = 0;
+  while (queue.length && alive()) {
+    const f = queue.shift();
+    const n = turn < 3 ? 2 : 3; // start with 2 pictures, then 3
+    const options = shuffle([f, ...shuffle(words.filter(x => x !== f)).slice(0, n - 1)]);
+    cards(options); bubble(f, true); say(f.kana);
+    const picked = await tapCard(my);
+    if (!alive()) return;
+    const stats = state.words[f.key] || { right: 0, wrong: 0 };
+    stats.lastSeen = Date.now();
+    if (picked.dataset.k === f.key) {
+      picked.classList.add('right'); stats.right++; cheer();
+      if (--need[f.key] > 0) queue.splice(Math.min(queue.length, 2 + Math.floor(Math.random() * 3)), 0, f);
+      await wait(800);
+    } else {
+      stats.wrong++;
+      picked.classList.add('wrong');
+      document.querySelector(`.pic[data-k="${f.key}"]`)?.classList.add('glow');
+      bubble(f); await say(f.kana); await wait(700);
+      need[f.key] = 2;
+      queue.splice(Math.min(queue.length, 1), 0, f); // ask again soon
+    }
+    state.words[f.key] = stats; save();
+    turn++;
+  }
+  if (!alive()) return;
+  finishLesson(lesson);
+}
+
+function finishLesson(lesson) {
+  const before = stage();
+  if (!state.done.includes(lesson.id)) state.done.push(lesson.id);
+  save();
+  const after = stage();
+  petals();
+  bubble(null);
+  if (after > before) {
+    // Growing up: show the buddy big, then back to the room.
+    $('overlay').innerHTML = `<svg viewBox="-60 -95 120 110">${BUDDIES[state.buddy].draw(after, true)}</svg>`;
+    $('overlay').hidden = false;
+    say(BUDDIES[state.buddy].label);
+    $('overlay').onclick = () => { $('overlay').hidden = true; showHome(); };
+  } else {
+    const my = token;
+    cheer(); setTimeout(() => { if (my === token) showHome(); }, 1600);
+  }
+}
+
+showHome();
+}
+</script>
+</body>
+</html>

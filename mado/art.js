@@ -1,0 +1,233 @@
+// All the drawings for 窓 (Mado), as SVG strings. No image files.
+// The room is one SVG, viewBox 0 0 400 284: wall, window with the view, windowsill.
+// Buddies are drawn with their feet at (0,0) so they sit on the sill.
+
+window.MADO_ART = (() => {
+
+  // ---------- Time of day (real clock) ----------
+  function timeOfDay(hour = new Date().getHours()) {
+    if (hour >= 5 && hour < 9) return 'morning';
+    if (hour >= 9 && hour < 16) return 'day';
+    if (hour >= 16 && hour < 19) return 'evening';
+    return 'night';
+  }
+  const SKY = {
+    morning: ['#9fd0ee', '#ffd9b5'],
+    day:     ['#6fb7e8', '#d4ecfa'],
+    evening: ['#5b4a96', '#f5a06a'],
+    night:   ['#0d1634', '#2b3170'],
+  };
+  const isNight = t => t === 'night';
+
+  // Small seeded random so the city looks the same every time.
+  function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+  // ---------- Views ----------
+  // Window opening is x 44..356, y 34..246.
+  function stars() {
+    const r = rng(7); let s = '';
+    for (let i = 0; i < 40; i++) s += `<circle cx="${44 + r() * 312}" cy="${34 + r() * 120}" r="${0.6 + r() * 1.1}" fill="#fff" opacity="${0.4 + r() * 0.6}"/>`;
+    return s;
+  }
+  function skyBits(t) {
+    if (t === 'night') return stars() + `<circle cx="250" cy="70" r="14" fill="#fff6d8"/><circle cx="256" cy="66" r="13" fill="${SKY.night[0]}"/>`;
+    if (t === 'evening') return `<circle cx="250" cy="200" r="34" fill="#ffd27a" opacity=".9"/>`;
+    // soft clouds
+    return `<g fill="#fff" opacity=".85"><ellipse cx="110" cy="70" rx="34" ry="10"/><ellipse cx="130" cy="62" rx="22" ry="10"/>
+      <ellipse cx="280" cy="88" rx="40" ry="9"/><ellipse cx="300" cy="80" rx="20" ry="9"/></g>`;
+  }
+
+  // A row of buildings. lit = night windows.
+  function buildings({ seed, y, minH, maxH, color, win, lit, step = 26 }) {
+    const r = rng(seed); let s = '';
+    for (let x = 30; x < 380; x += step * (0.7 + r() * 0.6)) {
+      const w = step * (0.8 + r() * 0.7), h = minH + r() * (maxH - minH), top = y - h;
+      s += `<rect x="${x}" y="${top}" width="${w}" height="${h + 40}" fill="${color}"/>`;
+      if (win) {
+        for (let wy = top + 6; wy < y - 4; wy += 9) for (let wx = x + 4; wx < x + w - 4; wx += 7) {
+          const on = lit ? r() < 0.45 : r() < 0.15;
+          s += `<rect x="${wx}" y="${wy}" width="3.4" height="4.2" fill="${on ? (lit ? '#ffd77a' : '#ffffff') : win}" opacity="${on ? (lit ? 0.95 : 0.35) : 0.5}"/>`;
+        }
+      }
+    }
+    return s;
+  }
+
+  function tokyo(t) {
+    const n = isNight(t);
+    const far = { morning: '#b9c9dc', day: '#a7bfd6', evening: '#8a6f9e', night: '#1f2756' }[t];
+    const mid = { morning: '#7f93ab', day: '#6f8aa6', evening: '#5b456f', night: '#161c40' }[t];
+    const near = { morning: '#4f5b6d', day: '#46566b', evening: '#3a2c48', night: '#0e1230' }[t];
+    // A red-and-white lattice tower, simplified.
+    const tower = `<g transform="translate(118 228)">
+      <path d="M-22 0 L-5 -150 L5 -150 L22 0 Z" fill="${n ? '#ff8a3d' : '#e2473a'}" opacity="${n ? 0.95 : 1}"/>
+      <path d="M-17 -40 H17 M-12 -80 H12 M-9 -110 H9" stroke="#fff" stroke-width="3" opacity=".85"/>
+      <rect x="-12" y="-92" width="24" height="8" fill="#fff"/><rect x="-8" y="-128" width="16" height="6" fill="#fff"/>
+      <line x1="0" y1="-150" x2="0" y2="-176" stroke="${n ? '#ff8a3d' : '#e2473a'}" stroke-width="2.5"/>
+      ${n ? '<circle cx="0" cy="-176" r="2.5" fill="#ff4d4d"/>' : ''}
+    </g>`;
+    return `
+      ${buildings({ seed: 3, y: 200, minH: 30, maxH: 80, color: far, step: 22 })}
+      ${tower}
+      ${buildings({ seed: 11, y: 226, minH: 26, maxH: 70, color: mid, win: '#9fb3c8', lit: n, step: 30 })}
+      ${buildings({ seed: 29, y: 252, minH: 18, maxH: 40, color: near, win: '#7d8ea3', lit: n, step: 44 })}
+      <!-- utility pole and wires: very Tokyo -->
+      <rect x="320" y="110" width="5" height="150" fill="${n ? '#05081c' : '#2d3340'}"/>
+      <rect x="306" y="120" width="34" height="3" fill="${n ? '#05081c' : '#2d3340'}"/>
+      <path d="M40 132 Q180 160 322 121 M40 146 Q180 176 322 127 M322 121 Q340 128 360 126" stroke="${n ? '#05081c' : '#2d3340'}" stroke-width="1.2" fill="none"/>
+      <circle cx="210" cy="150" r="3" fill="${n ? '#05081c' : '#2d3340'}"/><circle cx="216" cy="149" r="3" fill="${n ? '#05081c' : '#2d3340'}"/>`;
+  }
+
+  function osaka(t) {
+    const n = isNight(t);
+    const hill = { morning: '#9fb79a', day: '#8fb08a', evening: '#6c5a7a', night: '#1c2448' }[t];
+    const house = { morning: '#7a6a5e', day: '#6d5d52', evening: '#4b3a4e', night: '#141836' }[t];
+    const water = { morning: '#7fb2cf', day: '#5d9fc8', evening: '#8a6aa0', night: '#1a2560' }[t];
+    // Castle on a hill: stone base + stacked curved roofs.
+    const roof = (y, w) => `<path d="M${-w} ${y} Q0 ${y - 12} ${w} ${y} L${w - 6} ${y - 6} Q0 ${y - 16} ${-w + 6} ${y - 6} Z" fill="${n ? '#2e3b6e' : '#3c6a5a'}"/>`;
+    const castle = `<g transform="translate(250 150)">
+      <path d="M-34 30 L-26 0 H26 L34 30 Z" fill="${n ? '#3a3f6a' : '#bdb3a2'}"/>
+      <rect x="-22" y="-16" width="44" height="16" fill="${n ? '#4b4f7a' : '#f4efe4'}"/>${roof(-14, 30)}
+      <rect x="-15" y="-34" width="30" height="16" fill="${n ? '#4b4f7a' : '#f4efe4'}"/>${roof(-32, 22)}
+      <rect x="-9" y="-50" width="18" height="14" fill="${n ? '#4b4f7a' : '#f4efe4'}"/>${roof(-48, 15)}
+      <path d="M-5 -58 l5 -6 l5 6" fill="#d4a63a"/>
+    </g>`;
+    // Lantern string across the canal.
+    let lanterns = '<path d="M44 176 Q200 200 356 174" stroke="#3b2a20" stroke-width="1.2" fill="none"/>';
+    for (let i = 0; i < 9; i++) {
+      const x = 62 + i * 36, y = 176 + Math.sin((i / 8) * Math.PI) * 20;
+      lanterns += `${n ? `<circle cx="${x}" cy="${y + 7}" r="12" fill="#ff7a4a" opacity=".25"/>` : ''}
+        <ellipse cx="${x}" cy="${y + 7}" rx="6" ry="7.5" fill="${n ? '#ff6a3d' : '#e2473a'}"/>
+        <rect x="${x - 4}" y="${y - 1}" width="8" height="2" fill="#2b1d16"/><rect x="${x - 4}" y="${y + 13}" width="8" height="2" fill="#2b1d16"/>`;
+    }
+    // Riverside houses with little signs.
+    const r = rng(5); let houses = '';
+    for (let x = 34; x < 370; x += 38) {
+      const h = 26 + r() * 26, top = 222 - h, c = ['#e2473a', '#f2b33d', '#3d8bd9', '#3dbf8a'][Math.floor(r() * 4)];
+      houses += `<rect x="${x}" y="${top}" width="34" height="${h}" fill="${house}"/>
+        <path d="M${x - 3} ${top} L${x + 17} ${top - 9} L${x + 37} ${top} Z" fill="${n ? '#0c0f26' : '#3e3a3a'}"/>
+        <rect x="${x + 8}" y="${top + 8}" width="18" height="7" rx="1.5" fill="${c}" opacity="${n ? 1 : 0.85}"/>
+        <rect x="${x + 6}" y="${top + 20}" width="8" height="8" fill="${n ? '#ffd77a' : '#c9d6e0'}" opacity="${n ? 0.9 : 0.6}"/>
+        <rect x="${x + 20}" y="${top + 20}" width="8" height="8" fill="${n ? (r() < 0.5 ? '#ffd77a' : '#0c0f26') : '#c9d6e0'}" opacity=".8"/>`;
+    }
+    let ripples = '';
+    for (let i = 0; i < 9; i++) ripples += `<rect x="${50 + (i * 47) % 300}" y="${230 + (i % 3) * 7}" width="${20 + (i % 4) * 6}" height="1.6" rx="1" fill="#fff" opacity=".35"/>`;
+    return `
+      <path d="M44 190 Q150 120 260 140 T356 160 V250 H44 Z" fill="${hill}"/>
+      ${castle}
+      ${houses}
+      <rect x="44" y="222" width="312" height="30" fill="${water}"/>${ripples}
+      <path d="M150 222 Q200 196 250 222" stroke="${n ? '#0c0f26' : '#a0412f'}" stroke-width="5" fill="none"/>
+      <path d="M150 214 Q200 188 250 214" stroke="${n ? '#0c0f26' : '#a0412f'}" stroke-width="2" fill="none"/>
+      ${lanterns}`;
+  }
+
+  // ---------- Room ----------
+  function room({ home, buddySvg, time = timeOfDay() }) {
+    const [top, bottom] = SKY[time];
+    const n = isNight(time);
+    const view = home === 'osaka' ? osaka(time) : tokyo(time);
+    // Warm light falling into the room changes with the time of day.
+    const wall = n ? '#3a3046' : time === 'evening' ? '#ecd2b8' : '#f1e6d2';
+    return `<svg viewBox="0 0 400 284" preserveAspectRatio="xMidYMax slice" class="room" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
+        <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8754a"/><stop offset="1" stop-color="#7c5233"/></linearGradient>
+        <clipPath id="pane"><rect x="44" y="34" width="312" height="212"/></clipPath>
+        <radialGradient id="glow"><stop offset="0" stop-color="#fff59a"/><stop offset="1" stop-color="#fff59a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="temari"><stop offset="0" stop-color="#ff7d7d"/><stop offset="1" stop-color="#c42f3c"/></radialGradient>
+        <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5228"/><stop offset="1" stop-color="#3b200f"/></linearGradient>
+      </defs>
+      <rect width="400" height="284" fill="${wall}"/>
+      <!-- the view -->
+      <g clip-path="url(#pane)"><rect x="44" y="34" width="312" height="212" fill="url(#sky)"/>${skyBits(time)}${view}</g>
+      <!-- glass sheen -->
+      <path d="M60 40 L110 40 L60 120 Z" fill="#fff" opacity=".08"/>
+      <!-- frame and mullions -->
+      <rect x="36" y="26" width="328" height="228" fill="none" stroke="url(#wood)" stroke-width="16" rx="3"/>
+      <rect x="196" y="34" width="8" height="212" fill="#8a5a36"/>
+      <!-- half-open shoji on the right -->
+      <g opacity="${n ? 0.85 : 0.95}"><rect x="290" y="34" width="66" height="212" fill="${n ? '#d9cfb8' : '#fbf6ea'}"/>
+        <path d="M312 34 V246 M334 34 V246 M290 76 H356 M290 118 H356 M290 160 H356 M290 202 H356" stroke="#b88a5a" stroke-width="2"/>
+        <rect x="290" y="34" width="66" height="212" fill="none" stroke="#8a5a36" stroke-width="4"/></g>
+      <!-- sill -->
+      <rect x="22" y="252" width="356" height="18" rx="3" fill="url(#wood)"/>
+      <rect x="22" y="252" width="356" height="4" fill="#c08a5c"/>
+      <!-- potted plant -->
+      <g transform="translate(76 252)">
+        <path d="M-16 -2 L-12 -26 H12 L16 -2 Z" fill="#c4683c"/><rect x="-14" y="-28" width="28" height="5" rx="2" fill="#a9532d"/>
+        <path d="M0 -28 C-4 -46 -18 -50 -24 -46 C-16 -42 -8 -38 0 -28 M0 -28 C2 -52 14 -58 22 -54 C14 -48 6 -40 0 -28 M0 -28 C-2 -44 2 -60 6 -64 C8 -52 4 -40 0 -28" fill="#4e9a5b"/>
+      </g>
+      <!-- buddy -->
+      <g transform="translate(236 252) scale(1.6)"><g class="buddy">${buddySvg}</g></g>
+      <!-- light from the window on the wall at night: a warm lamp instead -->
+      ${n ? '<rect width="400" height="284" fill="#ffb35c" opacity=".06"/>' : ''}
+    </svg>`;
+  }
+
+  // ---------- Buddies ----------
+  // Each: draw(stage 0..3, happy) → SVG with feet at (0,0). Adding a buddy = adding an entry.
+  // Two eyes. `ink` is the eye colour; on dark bodies pass a light ink.
+  const eyes = (x, y, gap, happy, r = 2.6, ink = '#1d1a16') => happy
+    ? `<path d="M${x - gap - 3} ${y} q3 -4 6 0 M${x + gap - 3} ${y} q3 -4 6 0" stroke="${ink}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+    : `<circle cx="${x - gap}" cy="${y}" r="${r}" fill="${ink}"/><circle cx="${x + gap}" cy="${y}" r="${r}" fill="${ink}"/>
+       <circle cx="${x - gap + 0.9}" cy="${y - 0.9}" r="${r * 0.35}" fill="${ink === '#1d1a16' ? '#fff' : '#1d1a16'}"/><circle cx="${x + gap + 0.9}" cy="${y - 0.9}" r="${r * 0.35}" fill="${ink === '#1d1a16' ? '#fff' : '#1d1a16'}"/>`;
+  const shadow = w => `<ellipse cx="0" cy="0" rx="${w}" ry="3" fill="#000" opacity=".18"/>`;
+
+  const BUDDIES = {
+    kabutomushi: {
+      label: 'かぶとむし',
+      draw(stage, happy) {
+        if (stage === 0) return `${shadow(16)}
+          <path d="M14 -8 C14 -26 -10 -30 -14 -14 C-16 -6 -8 -2 0 -4" stroke="#f3e6c8" stroke-width="13" fill="none" stroke-linecap="round"/>
+          <path d="M8 -20 C2 -24 -6 -22 -9 -16" stroke="#e2d2ad" stroke-width="1.5" fill="none"/>
+          <circle cx="12" cy="-8" r="7" fill="#b9733a"/>${eyes(12, -9, 2.4, happy, 1.4)}`;
+        if (stage === 1) return `${shadow(14)}
+          <ellipse cx="0" cy="-16" rx="13" ry="16" fill="#c88a4a"/><ellipse cx="-4" cy="-20" rx="4" ry="8" fill="#e3b27a" opacity=".7"/>
+          <path d="M-12 -12 H12 M-12 -6 H11 M-10 -1 H10" stroke="#a5682f" stroke-width="1.4"/>
+          <path d="M0 -32 q-2 -8 2 -12" stroke="#a5682f" stroke-width="3" stroke-linecap="round" fill="none"/>${eyes(0, -22, 4, happy, 1.8)}`;
+        const big = stage === 3, s = big ? 1 : 0.8;
+        return `${shadow(22 * s)}<g transform="scale(${s})">
+          <path d="M-18 -6 l-10 6 M-20 -16 l-12 0 M-16 -26 l-10 -6 M18 -6 l10 6 M20 -16 l12 0 M16 -26 l10 -6" stroke="#2b170a" stroke-width="2.6" stroke-linecap="round"/>
+          <ellipse cx="0" cy="-18" rx="20" ry="17" fill="url(#shell)"/>
+          <path d="M0 -34 V-2" stroke="#2b170a" stroke-width="1.4"/>
+          <ellipse cx="-8" cy="-24" rx="5" ry="8" fill="#fff" opacity=".22"/>
+          <ellipse cx="0" cy="-36" rx="13" ry="8" fill="#2b170a"/>
+          ${big ? '<path d="M0 -40 C-2 -52 4 -58 0 -68 M0 -68 l-6 -4 M0 -68 l5 -6" stroke="#2b170a" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M0 -42 q4 -6 8 -6" stroke="#2b170a" stroke-width="3" fill="none" stroke-linecap="round"/>' : '<path d="M0 -42 q-1 -6 2 -9" stroke="#2b170a" stroke-width="3.5" fill="none" stroke-linecap="round"/>'}
+          ${eyes(0, -37, 5, happy, 2.2, '#fff')}
+        </g>`;
+      },
+    },
+    temari: {
+      label: 'てまり',
+      draw(stage, happy) {
+        const r = 14 + stage * 3, cy = -r;
+        let pat = '';
+        if (stage >= 1) pat += `<path d="M${-r} ${cy} H${r}" stroke="#f3c94b" stroke-width="3"/>`;
+        if (stage >= 2) pat += `<path d="M0 ${cy - r} L${r * 0.7} ${cy} L0 ${cy + r} L${-r * 0.7} ${cy} Z" fill="none" stroke="#fff" stroke-width="2.2"/>`;
+        if (stage >= 3) pat += `<path d="M${-r * 0.7} ${cy - r * 0.7} L${r * 0.7} ${cy + r * 0.7} M${r * 0.7} ${cy - r * 0.7} L${-r * 0.7} ${cy + r * 0.7}" stroke="#2a4d8f" stroke-width="2"/>
+          <circle cx="0" cy="${cy}" r="${r * 0.28}" fill="#2a4d8f"/>
+          <path d="M${r * 0.6} ${cy + r * 0.8} q6 10 2 20 M${r * 0.6} ${cy + r * 0.8} q10 6 12 16" stroke="#f3c94b" stroke-width="2" fill="none"/>`;
+        return `${shadow(r * 0.9)}<circle cx="0" cy="${cy}" r="${r}" fill="url(#temari)"/>${pat}
+          <ellipse cx="${-r * 0.4}" cy="${cy - r * 0.45}" rx="${r * 0.25}" ry="${r * 0.15}" fill="#fff" opacity=".35"/>
+          ${eyes(0, cy + r * 0.2, r * 0.3, happy, 2)}<ellipse cx="${-r * 0.5}" cy="${cy + r * 0.45}" rx="3" ry="1.6" fill="#ff9aa8" opacity=".8"/><ellipse cx="${r * 0.5}" cy="${cy + r * 0.45}" rx="3" ry="1.6" fill="#ff9aa8" opacity=".8"/>`;
+      },
+    },
+    hotaru: {
+      label: 'ほたる',
+      draw(stage, happy) {
+        const glow = [10, 16, 24, 34][stage];
+        const body = stage === 0 ? '' : `
+          ${stage >= 2 ? '<ellipse cx="-10" cy="-30" rx="12" ry="6" fill="#fff" opacity=".5" transform="rotate(-25 -10 -30)"/><ellipse cx="10" cy="-30" rx="12" ry="6" fill="#fff" opacity=".5" transform="rotate(25 10 -30)"/>' : ''}
+          <ellipse cx="0" cy="-26" rx="7" ry="10" fill="#3b2b22"/><circle cx="0" cy="-38" r="6" fill="#e2473a"/>
+          <path d="M-3 -43 q-4 -8 -8 -8 M3 -43 q4 -8 8 -8" stroke="#3b2b22" stroke-width="1.4" fill="none"/>`;
+        const trail = stage === 3 ? '<circle cx="-24" cy="-6" r="2" fill="#fff59a" opacity=".7"/><circle cx="-34" cy="-14" r="1.4" fill="#fff59a" opacity=".5"/><circle cx="-42" cy="-24" r="1" fill="#fff59a" opacity=".35"/>' : '';
+        return `${shadow(8)}<circle cx="0" cy="-12" r="${glow}" fill="url(#glow)" class="pulse"/>${trail}
+          <circle cx="0" cy="-12" r="${4 + stage * 1.5}" fill="#f6ea6a"/>${body}
+          ${stage === 0 ? eyes(0, -13, 2, happy, 1.2) : eyes(0, -38, 2.5, happy, 1.4, '#fff')}`;
+      },
+    },
+  };
+
+  return { room, BUDDIES, timeOfDay };
+})();

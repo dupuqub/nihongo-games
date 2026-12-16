@@ -5,6 +5,7 @@ Small games for learning Japanese. Static site for GitHub Pages; progress is sav
 - `kana/` – katakana/hiragana trainer with spaced repetition.
 - `kanji/` – JLPT kanji trainer (N5 for now), by chapter. Data in `kanji/data.js`.
 - `kanji-draw/` – draw kanji from memory, checked stroke by stroke.
+- `mado/` – 窓: learn words like a child, with no English. A buddy on your windowsill (Tokyo or Osaka) names things and grows as you learn.
 - `shared/style.css` – look shared by every game.
 
 Working on it with an AI agent? Start with `AGENTS.md`.

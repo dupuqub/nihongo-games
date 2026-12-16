@@ -15,6 +15,7 @@ kana/index.html     Kana trainer (hiragana / katakana).
 kanji/index.html    Kanji trainer (game logic).
 kanji/data.js       Kanji by JLPT level → chapters → [kanji, reading, meaning]. Shared by both kanji games.
 kanji-draw/         Drawing game: index.html, strokes.js (stroke data), vendor/hanzi-writer.min.js.
+mado/               窓 Mado: index.html (game), words.js (lessons), art.js (all SVG art: room, views, buddies).
 tools/build-strokes.py  Rebuilds kanji-draw/strokes.js after adding kanji to kanji/data.js.
 manifest.webmanifest + icons/   Lets phones install the site as an app (home-screen icon).
 LICENSE             PolyForm Noncommercial 1.0.0 (free to use/change, no selling).
@@ -46,6 +47,17 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 - Hint is press-and-hold: a quick tap is a very faint flash that fades at once (~150 ms); holding darkens it to full over 1.5 s; after a hold it stays briefly, then fades.
 - "Faded guide" setting: Never / When cold (new or heat step 0–1) / Always.
 - Stroke data and the library have their own licenses (see README); keep them in `kanji-draw/`.
+
+## Mado (窓) rules — a different style on purpose
+- No English in the game itself. Words are taught by picture + kana + the phone's Japanese voice (Web Speech API).
+- A room with a window: the view is Tokyo (default, standard Japanese) or Osaka (Kansai words like おおきに, あかん, なんぼ).
+  Words with a Kansai form have `osaka: {kana, romaji}` in words.js; progress is keyed by the Tokyo kana.
+- The sky follows the real clock (morning/day/evening/night). `?time=night` previews.
+- Buddy = only a skin (kabutomushi, temari, hotaru). Add one by adding an entry to BUDDIES in art.js; logic never changes.
+  It grows through 4 stages by words learned (0, 5, 15, 25).
+- Lessons are postcards; each unlocks the next (no skipping). Listen first, then pick the picture; each word needs 2 right.
+  A wrong tap never says "wrong": the buddy shows the right one again.
+- Art is hand-drawn SVG; pictures for words are emoji for now. Ideas: real illustrations, more homes (countryside), seasons.
 
 ## Heat map rules (decided with the user — keep them)
 - 5 steps, classes `l0`–`l4` in `shared/style.css`:
