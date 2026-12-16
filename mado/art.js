@@ -6,7 +6,11 @@
 window.MADO_ART = (() => {
 
   // ---------- Time of day (real clock) ----------
-  function timeOfDay(hour = new Date().getHours()) {
+  // The window shows Japan's time (JST), not the player's: it's a window onto Japan.
+  function japanHour() {
+    return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+  }
+  function timeOfDay(hour = japanHour()) {
     if (hour >= 5 && hour < 9) return 'morning';
     if (hour >= 9 && hour < 16) return 'day';
     if (hour >= 16 && hour < 19) return 'evening';
@@ -33,9 +37,7 @@ window.MADO_ART = (() => {
   function skyBits(t) {
     if (t === 'night') return stars() + `<circle cx="250" cy="70" r="14" fill="#fff6d8"/><circle cx="256" cy="66" r="13" fill="${SKY.night[0]}"/>`;
     if (t === 'evening') return `<circle cx="250" cy="200" r="34" fill="#ffd27a" opacity=".9"/>`;
-    // soft clouds
-    return `<g fill="#fff" opacity=".85"><ellipse cx="110" cy="70" rx="34" ry="10"/><ellipse cx="130" cy="62" rx="22" ry="10"/>
-      <ellipse cx="280" cy="88" rx="40" ry="9"/><ellipse cx="300" cy="80" rx="20" ry="9"/></g>`;
+    return ''; // daytime clouds are animated (see clouds())
   }
 
   // A row of buildings. lit = night windows.
@@ -124,6 +126,72 @@ window.MADO_ART = (() => {
   }
 
 
+
+  // ---------- Weather and life outside (animated with CSS in index.html) ----------
+  // weather: 'clear' | 'cloudy' | 'rain' | 'snow' | 'fog' | 'storm'
+  const TINT = { clear: 0, cloudy: 0.28, rain: 0.42, storm: 0.55, snow: 0.3, fog: 0.2 };
+
+  // One fluffy cloud from a few ellipses, drifting left → right forever.
+  function cloud(i, y, scale, color, speed) {
+    const r = rng(100 + i);
+    const puffs = [[0, 0, 26, 9], [-16, 3, 16, 7], [16, 2, 18, 8], [4, -6, 16, 8]]
+      .map(([x, yy, rx, ry]) => `<ellipse cx="${x}" cy="${yy}" rx="${rx * (0.8 + r() * 0.4)}" ry="${ry}"/>`).join('');
+    // Negative delay = already part-way across when the page opens.
+    return `<g transform="translate(0 ${y}) scale(${scale})"><g class="cloud" fill="${color}" style="animation-duration:${speed}s;animation-delay:-${(r() * speed).toFixed(1)}s">${puffs}</g></g>`;
+  }
+  function clouds(t, weather) {
+    const n = { clear: 3, cloudy: 6, rain: 7, storm: 7, snow: 5, fog: 3 }[weather];
+    const night = isNight(t);
+    const color = weather === 'clear' || weather === 'fog'
+      ? (night ? '#3a4272' : t === 'evening' ? '#f6c9b0' : '#ffffff')
+      : (night ? '#2a2f48' : weather === 'snow' ? '#e6e9ee' : '#b9bfc8');
+    const op = night && weather === 'clear' ? 0.5 : 0.9;
+    let s = `<g opacity="${op}">`;
+    for (let i = 0; i < n; i++) s += cloud(i, 48 + (i * 23) % 90, 0.7 + (i % 3) * 0.35, color, 90 + (i * 37) % 80);
+    return s + '</g>';
+  }
+
+  // Tiny birds, typical of each place. Never at night or in bad weather.
+  //  Tokyo: jungle crows (hashibuto-garasu) and a little flock of sparrows (suzume).
+  //  Osaka: a black kite (tobi) circling high, and a grey heron (aosagi) gliding over the canal.
+  const wing = (size, color) => `<path class="flap" d="M${-size} 0 Q${-size / 2} ${-size * 0.7} 0 0 Q${size / 2} ${-size * 0.7} ${size} 0" stroke="${color}" stroke-width="${size * 0.35}" fill="none" stroke-linecap="round"/>`;
+  function birds(home, t, weather) {
+    if (isNight(t) || weather === 'rain' || weather === 'storm') return '';
+    const fly = (y, dur, delay, body) => `<g transform="translate(0 ${y})"><g class="fly" style="animation-duration:${dur}s;animation-delay:-${delay}s">${body}</g></g>`;
+    if (home === 'osaka') {
+      return `<g transform="translate(250 70)"><g class="circle" style="animation-duration:26s">${'<g transform="translate(26 0)">' + wing(3.2, '#5a4636') + '</g>'}</g></g>`
+        + fly(200, 34, 12, `<g>${wing(4.2, '#7d8794')}<line x1="0" y1="0" x2="5" y2="1" stroke="#7d8794" stroke-width="1"/></g>`);
+    }
+    const sparrows = [0, 1, 2].map(i => `<g transform="translate(${i * 6} ${i % 2 ? 3 : 0})" style="--d:${i * 0.1}s">${wing(1.6, '#6b5440')}</g>`).join('');
+    return fly(90, 28, 6, wing(3.4, '#1d1a24')) + fly(118, 40, 25, wing(3, '#1d1a24')) + fly(150, 22, 15, sparrows);
+  }
+
+  // In front of the city: rain, snow, fog, lightning.
+  function precipitation(weather, t) {
+    const night = isNight(t);
+    if (weather === 'rain' || weather === 'storm') {
+      let lines = '';
+      for (let i = 0; i < 70; i++) {
+        const x = 30 + ((i * 47) % 340), y = -212 + ((i * 83) % 424);
+        lines += `<line x1="${x}" y1="${y}" x2="${x - 3}" y2="${y + 9}"/>`;
+      }
+      return `<g stroke="${night ? '#8fa0c8' : '#ffffff'}" stroke-width="1" opacity=".55"><g class="rain">${lines}</g></g>`
+        + (weather === 'storm' ? '<rect class="flash" x="44" y="34" width="312" height="212" fill="#fff"/>' : '');
+    }
+    if (weather === 'snow') {
+      let flakes = '';
+      for (let i = 0; i < 60; i++) {
+        const x = 30 + ((i * 53) % 340), y = -212 + ((i * 71) % 424);
+        flakes += `<circle cx="${x}" cy="${y}" r="${1 + (i % 3) * 0.5}"/>`;
+      }
+      return `<g fill="#fff" opacity=".9"><g class="snow">${flakes}</g></g>`;
+    }
+    if (weather === 'fog') {
+      return `<g fill="#fff" opacity=".35"><rect class="mist" x="0" y="150" width="500" height="40" rx="20"/><rect class="mist slow" x="-100" y="190" width="520" height="50" rx="25"/></g>`;
+    }
+    return '';
+  }
+
   // ---------- The tree: your progress ----------
   // growth 0..1 (sapling → full tree), quiet 0..1 (how long you've been away: fewer, paler leaves).
   // Each branch gets its randomness from its own path id, so the tree keeps its shape as it grows.
@@ -174,7 +242,7 @@ window.MADO_ART = (() => {
   }
 
   // ---------- Room ----------
-  function room({ home, buddySvg, time = timeOfDay(), growth = null, quiet = 0 }) {
+  function room({ home, buddySvg, time = timeOfDay(), growth = null, quiet = 0, weather = 'clear' }) {
     const [top, bottom] = SKY[time];
     const n = isNight(time);
     const view = home === 'osaka' ? osaka(time) : tokyo(time);
@@ -191,7 +259,16 @@ window.MADO_ART = (() => {
       </defs>
       <rect width="400" height="284" fill="${wall}"/>
       <!-- the view -->
-      <g clip-path="url(#pane)"><rect x="44" y="34" width="312" height="212" fill="url(#sky)"/>${skyBits(time)}${view}${growth === null ? '' : tree(growth, quiet, time)}</g>
+      <g clip-path="url(#pane)">
+        <rect x="44" y="34" width="312" height="212" fill="url(#sky)"/>
+        ${weather === 'clear' ? skyBits(time) : ''}
+        <rect x="44" y="34" width="312" height="212" fill="${isNight(time) ? '#0b0f22' : '#8d96a3'}" opacity="${TINT[weather]}"/>
+        ${clouds(time, weather)}
+        ${birds(home, time, weather)}
+        ${view}
+        <g id="treeLayer">${growth === null ? '' : tree(growth, quiet, time)}</g>
+        ${precipitation(weather, time)}
+      </g>
       <!-- glass sheen -->
       <path d="M60 40 L110 40 L60 120 Z" fill="#fff" opacity=".08"/>
       <!-- frame and mullions -->
@@ -210,7 +287,7 @@ window.MADO_ART = (() => {
         <path d="M0 -28 C-4 -46 -18 -50 -24 -46 C-16 -42 -8 -38 0 -28 M0 -28 C2 -52 14 -58 22 -54 C14 -48 6 -40 0 -28 M0 -28 C-2 -44 2 -60 6 -64 C8 -52 4 -40 0 -28" fill="#4e9a5b"/>
       </g>
       <!-- buddy -->
-      <g transform="translate(236 252) scale(1.6)"><g class="buddy">${buddySvg}</g></g>
+      <g transform="translate(236 252) scale(1.6)"><g class="buddy" id="buddyLayer">${buddySvg}</g></g>
       <!-- light from the window on the wall at night: a warm lamp instead -->
       ${n ? '<rect width="400" height="284" fill="#ffb35c" opacity=".06"/>' : ''}
     </svg>`;
@@ -280,5 +357,5 @@ window.MADO_ART = (() => {
     },
   };
 
-  return { room, BUDDIES, timeOfDay };
+  return { room, tree, BUDDIES, timeOfDay, japanHour };
 })();

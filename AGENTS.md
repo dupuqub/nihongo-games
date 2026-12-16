@@ -53,7 +53,10 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 - No English in the game itself. Words are taught by picture + kana + the phone's Japanese voice.
 - A room with a window: the view is Tokyo (default, standard Japanese) or Osaka (Kansai words like おおきに, あかん, なんぼ).
   Words with a Kansai form have `osaka: {kana, romaji}` in words.js; progress is keyed by the Tokyo kana.
-- The sky follows the real clock. `?time=night` previews.
+- The window shows **Japan's time (JST)** and the **real weather** of the chosen city (Open-Meteo, free, no key, cached 20 min,
+  WMO code → clear/cloudy/rain/snow/fog/storm). Previews: `?time=night`, `?weather=rain`.
+- Life outside (art.js, animated by CSS): drifting clouds, tiny local birds (Tokyo: crows, sparrows; Osaka: black kite, grey heron),
+  rain/snow/fog/lightning. Only the tree and buddy layers are redrawn during play, so animations never restart.
 - The buddy (kabutomushi, temari, hotaru) is only a skin and never changes. Add one in BUDDIES (art.js).
 - **Progress is the tree** outside the window. It grows slowly: each word adds (box/5)², and boxes 4–5 need reviews days apart.
   Being away never shrinks it; it goes "quiet" (fewer, paler leaves) for up to 14 days, and wakes when you play.

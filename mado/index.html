@@ -30,6 +30,22 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 @keyframes bob{50%{transform:translateY(-2px)}}
 @keyframes hop{40%{transform:translateY(-12px)}}
 @keyframes pulse{50%{opacity:.55;transform:scale(.85)}}
+/* Life outside the window. SVG units = px here. */
+.cloud{animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(460px)}}
+.fly{animation:fly linear infinite}
+@keyframes fly{0%{transform:translateX(-30px)}45%,100%{transform:translateX(440px)}}
+.flap{animation:flap .45s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes flap{to{transform:scaleY(-.5)}}
+.circle{animation:circle linear infinite}
+@keyframes circle{to{transform:rotate(360deg)}}
+.rain{animation:fall .55s linear infinite}
+@keyframes fall{to{transform:translateY(212px)}}
+.snow{animation:fall 9s linear infinite}
+.mist{animation:mist 40s ease-in-out infinite alternate}.mist.slow{animation-duration:70s}
+@keyframes mist{to{transform:translateX(-80px)}}
+.flash{opacity:0;animation:flash 9s infinite}
+@keyframes flash{0%,93%,100%{opacity:0}94%{opacity:.55}95%{opacity:.1}96%{opacity:.4}}
 
 /* Speech bubble from the buddy. Tap it to hear again. */
 #bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:20px;padding:8px 18px 10px;box-shadow:0 6px 16px #0003;text-align:center;font-weight:700;font-size:clamp(24px,7vw,34px);line-height:1.15;white-space:nowrap;cursor:pointer;transition:opacity .2s}
@@ -85,8 +101,8 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 #overlay[hidden]{display:none}
 #overlay svg{width:min(70vw,320px);height:min(70vw,320px);animation:grow 1.2s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes grow{from{transform:scale(.4);opacity:0}}
-.petal{position:absolute;top:-20px;width:14px;height:10px;background:#ffc0cf;border-radius:10px 0;animation:fall linear forwards;pointer-events:none;z-index:11}
-@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+  .petal{position:absolute;top:-20px;width:14px;height:10px;background:#ffc0cf;border-radius:10px 0;animation:petalfall linear forwards;pointer-events:none;z-index:11}
+@keyframes petalfall{to{transform:translateY(105vh) rotate(540deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -110,7 +126,7 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 // Speaker button in the header: tap = mute, hold = volume.
 document.querySelectorAll('[data-snd]').forEach(el => el.replaceWith(Sound.button()));
 
-const { room, BUDDIES, timeOfDay } = window.MADO_ART;
+const { room, tree, BUDDIES, timeOfDay, japanHour } = window.MADO_ART;
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -173,12 +189,52 @@ const say = text => Sound.say(text);
 let happy = false;
 // ?time=night (or morning/day/evening) previews another time of day.
 const previewTime = new URLSearchParams(location.search).get('time');
+// ?weather=rain (clear/cloudy/rain/snow/fog/storm) previews the weather.
+const previewWeather = new URLSearchParams(location.search).get('weather');
+
+// ---------- Real weather in the chosen city (Open-Meteo: free, no key, non-commercial use) ----------
+const PLACES = { tokyo: { lat: 35.68, lon: 139.76, name: 'Tokyo' }, osaka: { lat: 34.69, lon: 135.50, name: 'Osaka' } };
+let weather = { kind: 'clear', code: 0, at: 0 };
+// WMO weather codes → what the window shows.
+function kindOf(code) {
+  if (code >= 95) return 'storm';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return 'snow';
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+  if (code === 45 || code === 48) return 'fog';
+  if (code === 2 || code === 3) return 'cloudy';
+  return 'clear';
+}
+async function updateWeather() {
+  const home = state.home || 'tokyo', key = 'mado-weather-' + home;
+  try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < 20 * 60000) { weather = c; return; } } catch {}
+  try {
+    const p = PLACES[home];
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=weather_code&timezone=Asia%2FTokyo`);
+    const code = (await r.json()).current.weather_code;
+    weather = { kind: kindOf(code), code, at: Date.now() };
+    try { localStorage.setItem(key, JSON.stringify(weather)); } catch {}
+  } catch { /* offline: keep the last weather (clear by default) */ }
+}
+const weatherNow = () => previewWeather || weather.kind;
+
+// Full redraw: when the home, time of day or weather changes.
 function drawRoom() {
   const b = BUDDIES[state.buddy || 'kabutomushi'];
-  $('roomBox').innerHTML = room({ home: state.home || 'tokyo', buddySvg: b.draw(3, happy), time: previewTime || timeOfDay(), growth: growth(), quiet });
+  $('roomBox').innerHTML = room({ home: state.home || 'tokyo', buddySvg: b.draw(3, happy), time: previewTime || timeOfDay(), growth: growth(), quiet, weather: weatherNow() });
   placeBubble();
 }
-setInterval(drawRoom, 10 * 60 * 1000); // the sky follows the clock
+// Small redraws that don't restart the clouds and rain.
+function updateBuddy() { const g = $('buddyLayer'); if (g) g.innerHTML = BUDDIES[state.buddy || 'kabutomushi'].draw(3, happy); else drawRoom(); }
+function updateTree() { const g = $('treeLayer'); if (g) g.innerHTML = tree(growth(), quiet, previewTime || timeOfDay()); else drawRoom(); }
+
+// The view follows Japan's clock and weather.
+let shown = '';
+async function refreshOutside() {
+  await updateWeather();
+  const now = (state.home || 'tokyo') + (previewTime || timeOfDay()) + weatherNow();
+  if (now !== shown) { shown = now; drawRoom(); }
+}
+setInterval(refreshOutside, 10 * 60 * 1000);
 
 let bubbleWord = null;
 function bubble(f, ask = false) {
@@ -198,7 +254,7 @@ function placeBubble() {
 }
 addEventListener('resize', placeBubble);
 $('bubble').addEventListener('click', () => bubbleWord && say(bubbleWord.kana));
-function cheer() { happy = true; drawRoom(); setTimeout(() => { happy = false; drawRoom(); }, 900); }
+function cheer() { happy = true; updateBuddy(); setTimeout(() => { happy = false; updateBuddy(); }, 900); }
 function petals(n = 26) {
   for (let i = 0; i < n; i++) {
     const p = document.createElement('div');
@@ -218,7 +274,7 @@ function showIdle() {
   token++;
   $('back').hidden = true; $('gear').hidden = false; $('book').hidden = false;
   if (!state.buddy || !state.home) return showSettings(true);
-  drawRoom();
+  drawRoom(); shown = ''; refreshOutside();
   $('desk').innerHTML = `<div class="row" style="min-height:100%;align-content:center"><button class="card go" id="play" aria-label="play">▶</button></div>`;
   $('play').onclick = () => flow();
   bubble({ kana: 'いこう！', romaji: 'ikō!' });
@@ -235,7 +291,10 @@ function showNotebook() {
   const g = growth();
   const treeWord = g < 0.1 ? 'a sprout' : g < 0.3 ? 'a sapling' : g < 0.6 ? 'a young tree' : g < 0.9 ? 'a tree' : 'a full tree';
   const pics = list => list.map(w => w.pic).join(' ');
+  const WEATHER_WORD = { clear: 'clear', cloudy: 'cloudy', rain: 'raining', snow: 'snowing', fog: 'foggy', storm: 'stormy' };
+  const place = PLACES[state.home || 'tokyo'];
   const notes = [
+    `🪟 In ${place.name} it's ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())} and ${WEATHER_WORD[weatherNow()]}.${weather.at ? '' : ' (weather not loaded yet)'}`,
     `🌱 Your tree is ${treeWord}.`,
     `📖 ${ws.length} words met, ${knownWell()} known well, ${notMet().length} still to meet.`,
     `🚶 Pace: ${paceWord}. New words come about every ${state.pace} turns, and the pace follows you.`,
@@ -346,7 +405,7 @@ async function flow() {
   $('back').hidden = false; $('gear').hidden = true; $('book').hidden = true;
   const session = { turn: 0, sinceNew: Math.floor(state.pace / 2), soon: [], last: null };
   // Coming back wakes the tree up again.
-  if (quiet > 0) { quiet = 0; drawRoom(); }
+  if (quiet > 0) { quiet = 0; updateTree(); }
   state.lastVisit = Date.now(); save();
 
   while (alive()) {
@@ -400,7 +459,7 @@ async function flow() {
     adaptPace(session.turn + 1);
     save();
     session.last = f.key; session.turn++; session.sinceNew++;
-    drawRoom();
+    updateTree();
   }
 }
 
