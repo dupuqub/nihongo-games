@@ -11,7 +11,7 @@ No build step, no framework, no server. Progress lives in `localStorage`.
 ```
 index.html          Home page: a card per game.
 shared/style.css    Look shared by every game (colors, buttons, heat map, play layout).
-shared/sound.js     Sound for every game: Sound.say(japanese) uses the phone voice; Sound.fx.right/soft/done/grow are tones. On/off button on the home page.
+shared/sound.js     Sound for every game: Sound.say(japanese) uses the phone voice; Sound.fx.right/soft/done/grow are tones. Sound.button() = header speaker button on every page: tap mutes, hold opens a volume slider (saved).
 kana/index.html     Kana trainer (hiragana / katakana).
 kanji/index.html    Kanji trainer (game logic).
 kanji/data.js       Kanji by JLPT level → chapters → [kanji, reading, meaning]. Shared by both kanji games.

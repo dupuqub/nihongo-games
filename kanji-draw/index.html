@@ -45,7 +45,7 @@
 
 <!-- ============ SETUP ============ -->
 <section id="setup">
-  <div class="top"><a href="../">← Nihongo games</a></div>
+  <div class="top"><a href="../">← Nihongo games</a><span data-snd></span></div>
   <h1>Kanji drawing</h1>
   <p class="lede">See the meaning and reading. Draw the kanji from memory, stroke by stroke.</p>
 
@@ -82,7 +82,7 @@
 <section id="play" hidden>
   <div class="top">
     <span class="small" id="count"></span>
-    <button id="stop">End round</button>
+    <div style="display:flex;align-items:center;gap:10px"><span data-snd></span><button id="stop">End round</button></div>
   </div>
   <div class="bar"><i id="progress"></i></div>
   <div class="prompt"><b id="meaning"></b><span id="reading"></span></div>
@@ -96,7 +96,7 @@
 
 <!-- ============ END ============ -->
 <section id="end" hidden>
-  <div class="top"><a href="../">← Nihongo games</a></div>
+  <div class="top"><a href="../">← Nihongo games</a><span data-snd></span></div>
   <div class="score" id="score"></div>
   <p class="lede" id="scoreLine"></p>
   <div id="improvedBox"><h2>Got right this time</h2><div class="chips" id="improved"></div></div>
@@ -118,6 +118,9 @@
 <script src="vendor/hanzi-writer.min.js"></script>
 <script>
 {
+// Speaker button in the header: tap = mute, hold = volume.
+document.querySelectorAll('[data-snd]').forEach(el => el.replaceWith(Sound.button()));
+
 const LEVELS = window.KANJI_LEVELS;
 const STROKES = window.KANJI_STROKES;
 

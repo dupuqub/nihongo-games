@@ -31,7 +31,7 @@ a.game:hover{border-color:var(--ink)}
 <body>
 <main>
   <h1>Nihongo games</h1>
-  <button id="soundBtn" style="position:absolute;top:16px;right:max(5vw,16px);font-size:22px;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer" aria-label="sound on/off"></button>
+  <div style="position:absolute;top:16px;right:0"><span data-snd></span></div>
   <div class="games">
     <a class="game" href="kana/">
       <div class="glyph">ア あ</div>
@@ -57,12 +57,8 @@ a.game:hover{border-color:var(--ink)}
 </main>
 <script src="shared/sound.js"></script>
 <script>
-{ // Sound on/off for every game, remembered on this device.
-  const b = document.getElementById('soundBtn');
-  const show = () => { b.textContent = Sound.on ? '🔊' : '🔇'; };
-  b.addEventListener('click', () => { Sound.setOn(!Sound.on); show(); if (Sound.on) Sound.say('こんにちは'); });
-  show();
-}
+// Speaker button in the header: tap = mute, hold = volume.
+document.querySelectorAll('[data-snd]').forEach(el => el.replaceWith(Sound.button()));
 </script>
 </body>
 </html>

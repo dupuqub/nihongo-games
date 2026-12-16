@@ -35,7 +35,7 @@
 
 <!-- ============ SETUP ============ -->
 <section id="setup">
-  <div class="top"><a href="../">← Nihongo games</a></div>
+  <div class="top"><a href="../">← Nihongo games</a><span data-snd></span></div>
   <h1>Kanji trainer</h1>
   <p class="lede">Pick a level and the chapters you want to train.</p>
 
@@ -72,7 +72,7 @@
 <section id="play" hidden>
   <div class="top">
     <span class="small" id="count"></span>
-    <button id="stop">End round</button>
+    <div style="display:flex;align-items:center;gap:10px"><span data-snd></span><button id="stop">End round</button></div>
   </div>
   <div class="bar"><i id="progress"></i></div>
   <div class="kana" id="kanji"></div>
@@ -82,7 +82,7 @@
 
 <!-- ============ END ============ -->
 <section id="end" hidden>
-  <div class="top"><a href="../">← Nihongo games</a></div>
+  <div class="top"><a href="../">← Nihongo games</a><span data-snd></span></div>
   <div class="score" id="score"></div>
   <p class="lede" id="scoreLine"></p>
 
@@ -105,6 +105,9 @@
 <script src="data.js"></script>
 <script>
 {
+// Speaker button in the header: tap = mute, hold = volume.
+document.querySelectorAll('[data-snd]').forEach(el => el.replaceWith(Sound.button()));
+
 const LEVELS = window.KANJI_LEVELS;
 
 // ================= STORAGE =================
