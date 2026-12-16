@@ -9,73 +9,126 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#16130f);--ink:light-dark(#1d1a16,#f3ede2);--soft:light-dark(#6d655a,#a99f90);--card:light-dark(#fff,#221e18);--line:light-dark(#e6ddcd,#3a332a);--red:#d6382d;--green:#2f8f5b}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px max(5vw,16px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px max(5vw,16px) 40px}
 a{color:inherit}
-header{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font:700 24px/1.1 "Zen Maru Gothic",sans-serif;margin:0}
-.modes{display:flex;gap:6px}
-.modes button{font:600 14px Inter,sans-serif;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
-.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-main{width:100%;max-width:560px;margin-top:24px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px 24px;text-align:center}
-.kana{font:700 clamp(96px,28vw,160px)/1 "Zen Maru Gothic",serif;margin:8px 0 20px}
-.memo{min-height:24px;color:var(--soft);font-size:15px}
-.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
-.options button{font:600 22px Inter,sans-serif;padding:16px 8px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:64px;position:relative}
-.options button:hover{border-color:var(--ink)}
-.options button small{position:absolute;top:6px;left:10px;font-size:11px;color:var(--soft)}
-.result{margin-top:18px;min-height:52px;font-size:17px}
-.right{color:var(--green);font-weight:600}
-.wrong{color:var(--red);font-weight:600}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
-.stats div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
-.stats b{display:block;font-size:22px}
-.stats span{color:var(--soft);font-size:13px}
+main{width:100%;max-width:520px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.top a{color:var(--soft);text-decoration:none;font-size:14px}
+.top button{background:none;border:0;color:var(--soft);font:inherit;font-size:14px;cursor:pointer;padding:10px 0}
+h1{font:700 40px/1.05 "Zen Maru Gothic",sans-serif;margin:24px 0 8px}
 h2{font:700 18px "Zen Maru Gothic",sans-serif;margin:28px 0 10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
-.cell{border-radius:10px;padding:6px 0;text-align:center;font:700 22px "Zen Maru Gothic",sans-serif;background:var(--card);border:1px solid var(--line)}
-.cell small{display:block;font:400 11px Inter,sans-serif;color:var(--soft)}
-.cell.new{opacity:.45}
-.cell.weak{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--card))}
-.cell.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--card))}
-footer{margin-top:24px;color:var(--soft);font-size:13px;text-align:center}
-footer button{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;font:inherit;padding:8px}
+.lede{color:var(--soft);margin:0 0 24px}
+.jp{font-family:"Zen Maru Gothic",sans-serif;font-weight:700}
+
+/* Setup */
+.field{margin-bottom:18px}
+.field > span{display:block;font-size:14px;color:var(--soft);margin-bottom:6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg button{font:600 15px Inter,sans-serif;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.big{width:100%;margin-top:10px;font:700 18px Inter,sans-serif;min-height:56px;border:0;border-radius:16px;background:var(--red);color:#fff;cursor:pointer}
+.ghost{width:100%;margin-top:8px;font:600 16px Inter,sans-serif;min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+
+/* Play */
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .2s}
+.kana{font:700 clamp(110px,34vw,170px)/1 "Zen Maru Gothic",serif;text-align:center;margin:36px 0 8px}
+.note{text-align:center;min-height:26px;font-size:15px;color:var(--soft)}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.options button{font:600 24px Inter,sans-serif;min-height:76px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.options.kanaAns button{font:700 36px "Zen Maru Gothic",sans-serif}
+.options button.good{border-color:var(--green);background:var(--green);color:#fff}
+.options button.bad{border-color:var(--red);background:var(--red);color:#fff}
+.options button:disabled{cursor:default}
+
+/* End */
+.score{font:700 72px/1 "Zen Maru Gothic",sans-serif;margin:28px 0 4px}
+.score small{font-size:28px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:12px;padding:6px 10px;background:var(--card);border:1px solid var(--line);text-align:center;min-width:56px}
+.chip b{display:block;font:700 26px/1.2 "Zen Maru Gothic",sans-serif}
+.chip span{font-size:12px;color:var(--soft)}
+.chip.bad{border-color:var(--red)}
+.chip.good{border-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}
+.cell{border-radius:10px;padding:4px 0;text-align:center;font:700 20px "Zen Maru Gothic",sans-serif;background:var(--card);border:1px solid var(--line)}
+.cell.new{opacity:.4}
+.cell.weak{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--card))}
+.cell.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--card))}
+.small{font-size:13px;color:var(--soft)}
+.small button{background:none;border:0;color:var(--soft);text-decoration:underline;font:inherit;cursor:pointer;padding:8px 0}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
 <body>
-<header>
-  <h1><a href="../">Nihongo games</a> / Kana</h1>
-  <div class="modes" id="modes">
-    <button data-mode="katakana" aria-pressed="true">カタカナ</button>
-    <button data-mode="hiragana" aria-pressed="false">ひらがな</button>
-    <button data-mode="both" aria-pressed="false">Both</button>
-  </div>
-</header>
-
 <main>
-  <div class="card">
-    <div class="memo" id="memo"></div>
-    <div class="kana" id="kana">ア</div>
-    <div class="options" id="options"></div>
-    <div class="result" id="result"></div>
+
+<!-- ============ SETUP SCREEN ============ -->
+<section id="setup">
+  <div class="top"><a href="../">← Nihongo games</a></div>
+  <h1>Kana trainer</h1>
+  <p class="lede">Go through every kana once, then see your score.</p>
+
+  <div class="field"><span>Show me</span>
+    <div class="seg" data-setting="script">
+      <button data-v="katakana"><span class="jp">カタカナ</span></button>
+      <button data-v="hiragana"><span class="jp">ひらがな</span></button>
+      <button data-v="both">Both</button>
+    </div>
+  </div>
+  <div class="field"><span>Answer with</span>
+    <div class="seg" data-setting="answer">
+      <button data-v="romaji">Romaji</button>
+      <button data-v="kana">The other kana</button>
+    </div>
+  </div>
+  <div class="field"><span>Length</span>
+    <div class="seg" data-setting="length">
+      <button data-v="round">One round</button>
+      <button data-v="endless">Endless</button>
+    </div>
   </div>
 
-  <div class="stats">
-    <div><b id="sSeen">0</b><span>seen</span></div>
-    <div><b id="sWeak">0</b><span>weak</span></div>
-    <div><b id="sToday">0</b><span>answered today</span></div>
-  </div>
+  <button class="big" id="start">Start</button>
+  <p class="small" id="lastRound"></p>
+</section>
 
-  <h2>Your map</h2>
+<!-- ============ PLAY SCREEN ============ -->
+<section id="play" hidden>
+  <div class="top">
+    <span class="small" id="count"></span>
+    <button id="stop">End round</button>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+  <div class="kana" id="kana"></div>
+  <div class="note" id="note"></div>
+  <div class="options" id="options"></div>
+</section>
+
+<!-- ============ END SCREEN ============ -->
+<section id="end" hidden>
+  <div class="top"><a href="../">← Nihongo games</a></div>
+  <div class="score" id="score"></div>
+  <p class="lede" id="scoreLine"></p>
+
+  <div id="improvedBox"><h2>Got right this time</h2><div class="chips" id="improved"></div></div>
+  <div id="missedBox"><h2>Missed</h2><div class="chips" id="missed"></div></div>
+
+  <button class="big" id="again">Play again</button>
+  <button class="ghost" id="retry">Practice only the missed ones</button>
+
+  <h2>Everything so far</h2>
   <div class="grid" id="grid"></div>
+  <p class="small">Green: you know it. Red: still weak. Faded: not seen yet.<br>
+    Progress is saved in this browser. <button id="reset">Reset progress</button></p>
+</section>
 
-  <footer>Progress lives in this browser only. <button id="reset">Reset progress</button></footer>
 </main>
 
 <script>
 {
-// ---------- Data ----------
-// Each entry: [romaji, hiragana, katakana]. Basic 46 kana.
+// ================= DATA =================
+// Each row: [romaji, hiragana, katakana]. The basic 46.
 const KANA = [
   ['a','あ','ア'],['i','い','イ'],['u','う','ウ'],['e','え','エ'],['o','お','オ'],
   ['ka','か','カ'],['ki','き','キ'],['ku','く','ク'],['ke','け','ケ'],['ko','こ','コ'],
@@ -89,154 +142,209 @@ const KANA = [
   ['wa','わ','ワ'],['wo','を','ヲ'],['n','ん','ン'],
 ];
 
-// Spaced repetition: box 0..5. Right answer moves up a box, wrong drops to 0.
-// A card is "due" once this much time has passed since you last saw it.
-const BOX_WAIT_MIN = [0, 2, 10, 60 * 24, 60 * 24 * 3, 60 * 24 * 7];
+// A "question" is one character to recognise:
+// { ch: 'ア', row: ['a','あ','ア'], script: 'katakana' }
+function questionsFor(script) {
+  const out = [];
+  for (const row of KANA) {
+    if (script !== 'hiragana') out.push({ ch: row[2], row, script: 'katakana' });
+    if (script !== 'katakana') out.push({ ch: row[1], row, script: 'hiragana' });
+  }
+  return out;
+}
 
-// ---------- Storage ----------
+// The correct answer for a question, in the chosen answer mode.
+// Romaji mode -> 'a'. Kana mode -> the same sound in the other script.
+function answerOf(q, answerMode, row = q.row) {
+  if (answerMode === 'romaji') return row[0];
+  return q.script === 'katakana' ? row[1] : row[2];
+}
+
+// ================= STORAGE =================
+// Per character we remember: box (0-5, spaced repetition), right/wrong counts,
+// the last result and when you last saw it.
 const KEY = 'kana-trainer-v1';
+const DEFAULTS = { cards: {}, log: {}, settings: { script: 'katakana', answer: 'romaji', length: 'round' }, lastRound: null };
 function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || { cards: {}, mode: 'katakana', log: {} }; }
-  catch { return { cards: {}, mode: 'katakana', log: {} }; }
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    return { ...DEFAULTS, ...s, settings: { ...DEFAULTS.settings, ...(s.settings || {}) } };
+  } catch { return structuredClone(DEFAULTS); }
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 const state = load();
+const card = ch => state.cards[ch] || { box: 0, right: 0, wrong: 0, lastResult: null, lastSeen: 0 };
 
-// One card per character, keyed by the character itself, e.g. "ア".
-// { box, right, wrong, streakWrong, lastResult: 'right'|'wrong', lastSeen: ms }
-function card(ch) { return state.cards[ch] || { box: 0, right: 0, wrong: 0, streakWrong: 0, lastResult: null, lastSeen: 0 }; }
+// Minutes to wait before a card counts as "due" again, per box (endless mode).
+const BOX_WAIT_MIN = [0, 2, 10, 60 * 24, 60 * 24 * 3, 60 * 24 * 7];
 
-// ---------- Helpers ----------
+// ================= HELPERS =================
 const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function showScreen(id) { for (const s of ['setup', 'play', 'end']) $(s).hidden = s !== id; }
 
-function ago(ms) {
-  const min = Math.round((Date.now() - ms) / 60000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  return d === 1 ? 'yesterday' : `${d} days ago`;
-}
-
-function pool() {
-  const col = { hiragana: [1], katakana: [2], both: [1, 2] }[state.mode];
-  return KANA.flatMap(row => col.map(c => ({ ch: row[c], romaji: row[0] })));
-}
-
-// Pick the next character: due cards first (weakest first), then new ones, then anything.
-let current = null;
-function pickNext() {
-  const now = Date.now();
-  const items = pool().filter(it => !current || it.ch !== current.ch);
-  const scored = items.map(it => {
-    const c = card(it.ch);
-    const isNew = !c.lastSeen;
-    const due = !isNew && now - c.lastSeen >= BOX_WAIT_MIN[c.box] * 60000;
-    // Lower score = asked sooner.
-    let score = Math.random();
-    if (due) score -= 10 + (5 - c.box);      // due & weak first
-    else if (isNew) score -= 5;              // then something new
-    if (c.lastResult === 'wrong') score -= 3; // missed ones come back quickly
-    return { it, score };
+// ================= SETUP =================
+function renderSetup() {
+  document.querySelectorAll('.seg').forEach(seg => {
+    const key = seg.dataset.setting;
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.settings[key]));
   });
-  scored.sort((a, b) => a.score - b.score);
-  return scored[0].it;
+  const lr = state.lastRound;
+  $('lastRound').textContent = lr ? `Last round: ${lr.right}/${lr.total}` : '';
+}
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.settings[seg.dataset.setting] = b.dataset.v; save(); renderSetup();
+}));
+
+// ================= ROUND =================
+// round = { deck: [questions], i, results: [{q, ok, wasWrongBefore}] }
+let round = null;
+let locked = false;
+
+function startRound(onlyThese) {
+  const all = questionsFor(state.settings.script);
+  const deck = onlyThese ? all.filter(q => onlyThese.includes(q.ch)) : all;
+  round = { deck: shuffle(deck), i: 0, results: [], endless: !onlyThese && state.settings.length === 'endless' };
+  showScreen('play');
+  nextQuestion();
 }
 
-// What to tell you before you answer.
-function memoFor(ch) {
-  const c = card(ch);
-  if (!c.lastSeen) return 'New one.';
-  const when = ago(c.lastSeen);
-  if (c.lastResult === 'wrong') return `You missed this ${when}.`;
-  return `Last seen ${when} — you got it right.`;
-}
-
-// ---------- Game ----------
-function show() {
-  current = pickNext();
-  $('kana').textContent = current.ch;
-  $('memo').textContent = memoFor(current.ch);
-  // Four choices: the right romaji plus three different wrong ones.
-  const wrong = [...new Set(KANA.map(r => r[0]))].filter(r => r !== current.romaji);
-  const picks = [current.romaji];
-  while (picks.length < 4) {
-    const r = wrong.splice(Math.floor(Math.random() * wrong.length), 1)[0];
-    picks.push(r);
+// Endless mode: pick due / weak / new cards first, never the same one twice in a row.
+function pickEndless(prev) {
+  const now = Date.now();
+  const items = questionsFor(state.settings.script).filter(q => q.ch !== prev);
+  let best = null, bestScore = Infinity;
+  for (const q of items) {
+    const c = card(q.ch);
+    let score = Math.random();
+    if (!c.lastSeen) score -= 5;
+    else if (now - c.lastSeen >= BOX_WAIT_MIN[c.box] * 60000) score -= 10 + (5 - c.box);
+    if (c.lastResult === 'wrong') score -= 3;
+    if (score < bestScore) { bestScore = score; best = q; }
   }
-  picks.sort(() => Math.random() - 0.5);
-  $('options').innerHTML = picks.map((r, i) => `<button data-r="${r}"><small>${i + 1}</small>${r}</button>`).join('');
+  return best;
 }
 
-function check(guess) {
+function nextQuestion() {
+  locked = false;
+  let q;
+  if (round.endless) {
+    q = pickEndless(round.current?.ch);
+    $('count').textContent = `${round.results.length} answered`;
+    $('progress').style.width = '0%';
+  } else {
+    if (round.i >= round.deck.length) return finishRound();
+    q = round.deck[round.i];
+    $('count').textContent = `${round.i + 1} / ${round.deck.length}`;
+    $('progress').style.width = `${(round.i / round.deck.length) * 100}%`;
+  }
+  round.current = q;
 
-  const before = card(current.ch);
-  const ok = guess === current.romaji;
-  const c = { ...before };
-  c.lastSeen = Date.now();
-  if (ok) { c.right++; c.box = Math.min(5, c.box + 1); c.streakWrong = 0; }
-  else    { c.wrong++; c.box = 0; c.streakWrong++; }
-  c.lastResult = ok ? 'right' : 'wrong';
-  state.cards[current.ch] = c;
+  $('kana').textContent = q.ch;
+  $('note').textContent = '';
+
+  // Four options: the right one + three other sounds, in the same answer form.
+  const mode = state.settings.answer;
+  const correct = answerOf(q, mode);
+  const others = shuffle(KANA.filter(r => r !== q.row)).slice(0, 3).map(r => answerOf(q, mode, r));
+  const opts = shuffle([correct, ...others]);
+  $('options').className = 'options' + (mode === 'kana' ? ' kanaAns' : '');
+  $('options').innerHTML = opts.map(o => `<button data-a="${o}">${o}</button>`).join('');
+}
+
+function answer(btn) {
+  if (locked) return;
+  locked = true;
+  const q = round.current;
+  const correct = answerOf(q, state.settings.answer);
+  const ok = btn.dataset.a === correct;
+
+  // Show the result on the buttons.
+  for (const b of $('options').children) {
+    b.disabled = true;
+    if (b.dataset.a === correct) b.classList.add('good');
+  }
+  if (!ok) btn.classList.add('bad');
+
+  // Compare with last time, then record.
+  const before = card(q.ch);
+  const wasWrongBefore = before.lastResult === 'wrong';
+  if (ok && wasWrongBefore) $('note').textContent = 'You missed this one last time. Not now.';
+  else if (!ok && wasWrongBefore) $('note').textContent = `Missed again. ${q.ch} = ${q.row[0]}`;
+  else if (!ok) $('note').textContent = `${q.ch} = ${q.row[0]}`;
+
+  state.cards[q.ch] = {
+    ...before,
+    box: ok ? Math.min(5, before.box + 1) : 0,
+    right: before.right + (ok ? 1 : 0),
+    wrong: before.wrong + (ok ? 0 : 1),
+    lastResult: ok ? 'right' : 'wrong',
+    lastSeen: Date.now(),
+  };
   state.log[todayKey()] = (state.log[todayKey()] || 0) + 1;
   save();
 
-  // The message that compares with last time.
-  let msg;
-  if (ok && before.lastResult === 'wrong') msg = `<span class="right">Right!</span> You got this one wrong last time — now you have it.`;
-  else if (ok) msg = `<span class="right">Right.</span> ${current.ch} = ${current.romaji}`;
-  else if (c.streakWrong >= 2) msg = `<span class="wrong">Wrong again</span> (${c.streakWrong} in a row). ${current.ch} is <b>${current.romaji}</b>. It'll come back soon.`;
-  else msg = `<span class="wrong">Not quite.</span> ${current.ch} is <b>${current.romaji}</b>.`;
-  $('result').innerHTML = msg;
-
-  render();
-  show();
+  round.results.push({ q, ok, wasWrongBefore });
+  round.i++;
+  setTimeout(nextQuestion, ok ? 550 : 1500);
 }
 
-function render() {
-  const items = pool();
-  let seen = 0, weak = 0;
-  $('grid').innerHTML = items.map(it => {
-    const c = card(it.ch);
-    if (c.lastSeen) seen++;
-    const isWeak = c.lastSeen && (c.lastResult === 'wrong' || c.box < 2);
-    if (isWeak) weak++;
-    const cls = !c.lastSeen ? 'new' : isWeak ? 'weak' : 'ok';
-    return `<div class="cell ${cls}" title="${it.romaji}">${it.ch}<small>${c.lastSeen ? it.romaji : '·'}</small></div>`;
-  }).join('');
-  $('sSeen').textContent = `${seen}/${items.length}`;
-  $('sWeak').textContent = weak;
-  $('sToday').textContent = state.log[todayKey()] || 0;
-  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
-}
-
-$('options').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (b) check(b.dataset.r);
-});
-// Keys 1-4 pick an option.
+$('options').addEventListener('click', e => { const b = e.target.closest('button'); if (b) answer(b); });
 document.addEventListener('keydown', e => {
+  if ($('play').hidden) return;
   const b = $('options').children[Number(e.key) - 1];
-  if (b) check(b.dataset.r);
-});
-$('modes').addEventListener('click', e => {
-  const mode = e.target.closest('button')?.dataset.mode;
-  if (!mode) return;
-  state.mode = mode; save(); current = null; $('result').textContent = ''; render(); show();
-});
-$('reset').addEventListener('click', () => {
-  if ($('reset').dataset.armed) {
-    state.cards = {}; state.log = {}; save(); render(); show();
-    $('reset').textContent = 'Reset progress'; delete $('reset').dataset.armed;
-  } else {
-    $('reset').textContent = 'Tap again to erase everything'; $('reset').dataset.armed = 1;
-  }
+  if (b) answer(b);
 });
 
-render();
-show();
+// ================= END =================
+function chip(q, cls) { return `<div class="chip ${cls}"><b>${q.ch}</b><span>${q.row[0]}</span></div>`; }
+
+function finishRound() {
+  const res = round.results;
+  const right = res.filter(r => r.ok).length;
+  const missed = res.filter(r => !r.ok);
+  const improved = res.filter(r => r.ok && r.wasWrongBefore);
+
+  if (!round.endless && res.length) { state.lastRound = { right, total: res.length, at: Date.now() }; save(); }
+
+  $('score').innerHTML = `${right}<small> / ${res.length}</small>`;
+  $('scoreLine').textContent =
+    !res.length ? 'No answers this time.' :
+    missed.length === 0 ? 'Clean round. Every one right.' :
+    `${missed.length} to work on.`;
+
+  $('improvedBox').hidden = !improved.length;
+  $('improved').innerHTML = improved.map(r => chip(r.q, 'good')).join('');
+  $('missedBox').hidden = !missed.length;
+  $('missed').innerHTML = missed.map(r => chip(r.q, 'bad')).join('');
+  $('retry').hidden = !missed.length;
+  $('retry').onclick = () => startRound(missed.map(r => r.q.ch));
+
+  // Map of every character in the chosen script(s).
+  $('grid').innerHTML = questionsFor(state.settings.script).map(q => {
+    const c = card(q.ch);
+    const cls = !c.lastSeen ? 'new' : (c.lastResult === 'wrong' || c.box < 2) ? 'weak' : 'ok';
+    return `<div class="cell ${cls}" title="${q.row[0]}">${q.ch}</div>`;
+  }).join('');
+
+  showScreen('end');
+}
+
+$('start').addEventListener('click', () => startRound());
+$('again').addEventListener('click', () => { renderSetup(); showScreen('setup'); });
+$('stop').addEventListener('click', finishRound);
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if (b.dataset.armed) {
+    state.cards = {}; state.log = {}; state.lastRound = null; save();
+    b.textContent = 'Progress erased'; delete b.dataset.armed; finishRound();
+  } else { b.textContent = 'Tap again to erase everything'; b.dataset.armed = 1; }
+});
+
+renderSetup();
+showScreen('setup');
 }
 </script>
 </body>
