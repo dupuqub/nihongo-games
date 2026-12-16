@@ -1,0 +1,59 @@
+# Working on Nihongo games
+
+Notes for any AI agent (or person) picking up this project. Read this first.
+
+## What it is
+Small browser games for learning Japanese, hosted free on GitHub Pages
+(`https://dupuqub.github.io/nihongo-games/`). Plain HTML, CSS and JavaScript.
+No build step, no framework, no server. Progress lives in `localStorage`.
+
+## Layout
+```
+index.html          Home page: a card per game.
+shared/style.css    Look shared by every game (colors, buttons, heat map, play layout).
+kana/index.html     Kana trainer (hiragana / katakana).
+kanji/index.html    Kanji trainer (game logic).
+kanji/data.js       Kanji by JLPT level → chapters → [kanji, reading, meaning].
+LICENSE             PolyForm Noncommercial 1.0.0 (free to use/change, no selling).
+```
+Each game is one self-contained page. New games get their own folder and a card on `index.html`.
+
+## How every game works (keep this pattern)
+- **Three screens** in one page: `setup` → `play` → `end`. Toggle with the `hidden` attribute.
+- **Setup**: pick what to train (script / level / chapters), answer type, and length
+  (`One round` = every item once then a score; `Endless` = spaced repetition, never ends).
+  Shows an "at a glance" heat map of everything in the current set.
+- **Play**: only the big character, a thin progress bar, a one-line note and **4 answer buttons**.
+  Nothing else. Fills the visible screen: character centered, buttons at the bottom.
+  Keys 1–4 also answer. Right answer turns green; a wrong pick turns red.
+  After answering, the note says if it was missed last time ("missed it last time, not now" / "missed again").
+- **End**: score, "got right this time" (was wrong before), "missed", Play again,
+  "Practice only the missed ones", heat map of the set.
+- Wrong options come from the same pool and must never equal the correct answer
+  (some kanji share readings, e.g. 火/日 → ひ).
+
+## Saved data (per game, own `localStorage` key: `kana-trainer-v1`, `kanji-trainer-v1`)
+Per character: `{ box 0–5, right, wrong, lastResult: 'right'|'wrong', lastSeen: ms }`.
+Right answer → box +1 (max 5). Wrong → box 0. Settings and last round score are saved too.
+Don't rename keys or change the shape without migrating old data.
+
+## Heat map rules (decided with the user — keep them)
+- 5 steps, classes `l0`–`l4` in `shared/style.css`:
+  dark red `#7f1d1d` (weakest) → red `#ef4444` → orange `#f97316` → yellow `#facc15` → green `#22c55e` (freshest).
+- Strength = half accuracy + half box. Then it **loses one step per full day** since last seen,
+  so after 4 days without practice it's at dark red. Unseen = faded.
+
+## Working with the user
+- He talks by voice and is usually doing something else (often gaming). Keep replies short and plain, no hype.
+- Do what he asked, nothing extra. If a request is unclear (e.g. "too much space"), **measure / check first**,
+  then change only that. Never change sizes or design he didn't ask about.
+- Don't guess facts. If unsure, say so or look it up.
+- Code must stay readable: short comments explaining *why*, clear names, no clever tricks.
+- Test every change in a headless browser (Playwright) at phone sizes (e.g. iPhone 13, Pixel 7)
+  and desktop before pushing: no console errors, a full round plays through.
+- Commit with a clear message and push to `main`; Pages redeploys in 1–2 minutes.
+
+## Ideas he mentioned (not built yet)
+- Kanji N4 and N3 data (buttons exist, marked "soon"; add to `kanji/data.js`).
+- A flick-keyboard game (Japanese phone keyboard feel: tap and drag for a/i/u/e/o, with dakuten/handakuten). Minimal.
+- Kanji currently use one beginner reading each; multiple readings could come later.
