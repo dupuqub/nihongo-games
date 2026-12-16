@@ -4,6 +4,7 @@ Small games for learning Japanese. Static site for GitHub Pages; progress is sav
 
 - `kana/` – katakana/hiragana trainer with spaced repetition.
 - `kanji/` – JLPT kanji trainer (N5 for now), by chapter. Data in `kanji/data.js`.
+- `kanji-draw/` – draw kanji from memory, checked stroke by stroke.
 - `shared/style.css` – look shared by every game.
 
 Working on it with an AI agent? Start with `AGENTS.md`.
@@ -11,3 +12,8 @@ Working on it with an AI agent? Start with `AGENTS.md`.
 ## License
 
 PolyForm Noncommercial 1.0.0: free to use, copy and change, but not for commercial purposes. See LICENSE.
+
+## Third-party parts
+
+- `kanji-draw/vendor/hanzi-writer.min.js` – [Hanzi Writer](https://github.com/chanind/hanzi-writer) 3.7.3, MIT License (`kanji-draw/vendor/LICENSE-hanzi-writer.txt`).
+- `kanji-draw/strokes.js` – stroke data from [animCJK](https://github.com/parsimonhi/animCJK), derived from Arphic fonts, under the Arphic Public License (`kanji-draw/LICENSE-strokes.txt`). Not covered by this repo's PolyForm license.

@@ -13,7 +13,9 @@ index.html          Home page: a card per game.
 shared/style.css    Look shared by every game (colors, buttons, heat map, play layout).
 kana/index.html     Kana trainer (hiragana / katakana).
 kanji/index.html    Kanji trainer (game logic).
-kanji/data.js       Kanji by JLPT level → chapters → [kanji, reading, meaning].
+kanji/data.js       Kanji by JLPT level → chapters → [kanji, reading, meaning]. Shared by both kanji games.
+kanji-draw/         Drawing game: index.html, strokes.js (stroke data), vendor/hanzi-writer.min.js.
+tools/build-strokes.py  Rebuilds kanji-draw/strokes.js after adding kanji to kanji/data.js.
 LICENSE             PolyForm Noncommercial 1.0.0 (free to use/change, no selling).
 ```
 Each game is one self-contained page. New games get their own folder and a card on `index.html`.
@@ -35,7 +37,13 @@ Each game is one self-contained page. New games get their own folder and a card 
 ## Saved data (per game, own `localStorage` key: `kana-trainer-v1`, `kanji-trainer-v1`)
 Per character: `{ box 0–5, right, wrong, lastResult: 'right'|'wrong', lastSeen: ms }`.
 Right answer → box +1 (max 5). Wrong → box 0. Settings and last round score are saved too.
-Don't rename keys or change the shape without migrating old data.
+Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't rename keys or change the shape without migrating old data.
+
+## Drawing game rules
+- Prompt shows meaning + reading; you draw from memory. Hanzi Writer checks each stroke and its order.
+- Right = finished with at most 1 wrong stroke and no Hint / Show me.
+- "Faded guide" setting: Never / When cold (new or heat step 0–1) / Always.
+- Stroke data and the library have their own licenses (see README); keep them in `kanji-draw/`.
 
 ## Heat map rules (decided with the user — keep them)
 - 5 steps, classes `l0`–`l4` in `shared/style.css`:

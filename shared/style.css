@@ -62,3 +62,4 @@ h2{font:700 18px "Zen Maru Gothic",sans-serif;margin:28px 0 10px}
    character in the middle, answer buttons near the bottom for your thumb. */
 #play:not([hidden]){display:flex;flex-direction:column;min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px)}
 #play .kana{flex:1;display:flex;align-items:center;justify-content:center;margin:0}
+#play #pad{flex:1}

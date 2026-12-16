@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanji drawing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+/* What the drawing game adds on top of the shared look. */
+.chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.chapters button{text-align:left;font:600 14px/1.3 Inter,sans-serif;min-height:56px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chapters button small{display:block;font:700 15px "Zen Maru Gothic",sans-serif;color:var(--soft);margin-top:2px}
+.chapters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chapters button[aria-pressed=true] small{color:var(--bg);opacity:.75}
+.pick{display:flex;gap:16px;margin-top:4px}
+.pick button{background:none;border:0;color:var(--soft);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:8px 0}
+.seg button:disabled{opacity:.45;cursor:default}
+.chip span{display:block;max-width:110px}
+
+/* Play: what to draw, the drawing square, two small actions. */
+.prompt{text-align:center;margin-top:14px}
+.prompt b{display:block;font:700 26px/1.2 Inter,sans-serif}
+.prompt span{font:700 22px "Zen Maru Gothic",sans-serif;color:var(--soft)}
+#pad{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+#board{width:var(--size);height:var(--size);background:var(--card);border:2px solid var(--line);border-radius:18px;touch-action:none}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.actions button{font:600 17px Inter,sans-serif;min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.actions button.next{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ============ SETUP ============ -->
+<section id="setup">
+  <div class="top"><a href="../">← Nihongo games</a></div>
+  <h1>Kanji drawing</h1>
+  <p class="lede">See the meaning and reading. Draw the kanji from memory, stroke by stroke.</p>
+
+  <div class="field"><span>Level</span><div class="seg" id="levels"></div></div>
+
+  <div class="field"><span>Chapters</span>
+    <div class="chapters" id="chapters"></div>
+    <div class="pick"><button id="all">Select all</button><button id="none">Clear</button></div>
+  </div>
+
+  <div class="field"><span>Faded guide</span>
+    <div class="seg" data-setting="guide">
+      <button data-v="never">Never</button>
+      <button data-v="cold">When cold</button>
+      <button data-v="always">Always</button>
+    </div>
+  </div>
+  <div class="field"><span>Length</span>
+    <div class="seg" data-setting="length">
+      <button data-v="round">One round</button>
+      <button data-v="endless">Endless</button>
+    </div>
+  </div>
+
+  <button class="big" id="start">Start</button>
+  <p class="small" id="lastRound"></p>
+
+  <h2 id="overviewTitle">At a glance</h2>
+  <div class="grid" id="overview"></div>
+  <div class="legend"><span>Weak</span><i class="cell l0"></i><i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><span>Strong</span></div>
+</section>
+
+<!-- ============ PLAY ============ -->
+<section id="play" hidden>
+  <div class="top">
+    <span class="small" id="count"></span>
+    <button id="stop">End round</button>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+  <div class="prompt"><b id="meaning"></b><span id="reading"></span></div>
+  <div id="pad"><div id="board"></div></div>
+  <div class="note" id="note"></div>
+  <div class="actions" id="actions">
+    <button id="hint">Hint</button>
+    <button id="giveup">Show me</button>
+  </div>
+</section>
+
+<!-- ============ END ============ -->
+<section id="end" hidden>
+  <div class="top"><a href="../">← Nihongo games</a></div>
+  <div class="score" id="score"></div>
+  <p class="lede" id="scoreLine"></p>
+  <div id="improvedBox"><h2>Got right this time</h2><div class="chips" id="improved"></div></div>
+  <div id="missedBox"><h2>Missed</h2><div class="chips" id="missed"></div></div>
+  <button class="big" id="again">Play again</button>
+  <button class="ghost" id="retry">Practice only the missed ones</button>
+  <h2>Chapters you picked</h2>
+  <div class="grid" id="grid"></div>
+  <div class="legend"><span>Weak</span><i class="cell l0"></i><i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><span>Strong</span></div>
+  <p class="small">Hotter means you can draw it well and did recently. Each day without practice cools it one step; after 4 days it's at the coldest. Faded: not drawn yet.<br>
+    Progress is saved in this browser. <button id="reset">Reset drawing progress</button></p>
+</section>
+
+</main>
+
+<script src="../kanji/data.js"></script>
+<script src="strokes.js"></script>
+<script src="vendor/hanzi-writer.min.js"></script>
+<script>
+{
+const LEVELS = window.KANJI_LEVELS;
+const STROKES = window.KANJI_STROKES;
+
+// A drawing counts as right if you finish with at most this many wrong strokes
+// and without pressing Hint or Show me.
+const MISTAKES_ALLOWED = 1;
+
+// ================= STORAGE =================
+// Separate from the reading game: drawing is a different skill.
+const KEY = 'kanji-draw-v1';
+const DEFAULTS = { cards: {}, settings: { level: 'N5', chapters: [0], guide: 'cold', length: 'round' }, lastRound: null };
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    return { ...DEFAULTS, ...s, settings: { ...DEFAULTS.settings, ...(s.settings || {}) } };
+  } catch { return structuredClone(DEFAULTS); }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+const state = load();
+const card = k => state.cards[k] || { box: 0, right: 0, wrong: 0, lastResult: null, lastSeen: 0 };
+const BOX_WAIT_MIN = [0, 2, 10, 60 * 24, 60 * 24 * 3, 60 * 24 * 7];
+
+// ================= HELPERS =================
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function showScreen(id) { for (const s of ['setup', 'play', 'end']) $(s).hidden = s !== id; }
+
+const toQ = ([k, reading, meaning]) => ({ k, reading, meaning });
+const chaptersOf = level => LEVELS[level] || [];
+const levelQuestions = () => chaptersOf(state.settings.level).flatMap(c => c.kanji.map(toQ)).filter(q => STROKES[q.k]);
+function selectedQuestions() {
+  const chs = chaptersOf(state.settings.level);
+  return state.settings.chapters.filter(i => chs[i]).flatMap(i => chs[i].kanji.map(toQ)).filter(q => STROKES[q.k]);
+}
+
+// ================= HEAT MAP (same rules as the other games) =================
+function heatOf(c) {
+  const acc = c.right / Math.max(1, c.right + c.wrong);
+  return Math.max(0.08, 0.5 * acc + 0.5 * (c.box / 5));
+}
+// 0 coldest .. 4 hottest; loses one step per full day since last practice.
+function heatLevel(c) {
+  const days = Math.floor((Date.now() - c.lastSeen) / 86400000);
+  return Math.max(0, Math.min(4, Math.floor(heatOf(c) * 5)) - days);
+}
+function heatCell(c, label, title) {
+  if (!c.lastSeen) return `<div class="cell new" title="${title}">${label}</div>`;
+  return `<div class="cell l${heatLevel(c)}" title="${title} · ${c.right} right, ${c.wrong} wrong">${label}</div>`;
+}
+
+// ================= SETUP =================
+function renderSetup() {
+  $('levels').innerHTML = Object.keys(LEVELS).map(l =>
+    `<button data-v="${l}" aria-pressed="${l === state.settings.level}" ${LEVELS[l] ? '' : 'disabled'}>${l}${LEVELS[l] ? '' : ' · soon'}</button>`
+  ).join('');
+  $('chapters').innerHTML = chaptersOf(state.settings.level).map((c, i) =>
+    `<button data-i="${i}" aria-pressed="${state.settings.chapters.includes(i)}">${i + 1}. ${c.name}<small>${c.kanji.slice(0, 5).map(k => k[0]).join(' ')}</small></button>`
+  ).join('');
+  document.querySelectorAll('.seg[data-setting]').forEach(seg => {
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.settings[seg.dataset.setting]));
+  });
+  const n = selectedQuestions().length;
+  $('start').disabled = !n;
+  $('start').textContent = n ? `Start · ${n} kanji` : 'Pick at least one chapter';
+  const lr = state.lastRound;
+  $('lastRound').textContent = lr ? `Last round: ${lr.right}/${lr.total}` : '';
+  $('overviewTitle').textContent = `${state.settings.level} at a glance`;
+  $('overview').innerHTML = levelQuestions().map(q => heatCell(card(q.k), q.k, `${q.reading} · ${q.meaning}`)).join('');
+}
+$('levels').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  state.settings.level = b.dataset.v; state.settings.chapters = [0]; save(); renderSetup();
+});
+$('chapters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = Number(b.dataset.i), list = state.settings.chapters;
+  state.settings.chapters = list.includes(i) ? list.filter(x => x !== i) : [...list, i].sort((a, b) => a - b);
+  save(); renderSetup();
+});
+$('all').addEventListener('click', () => { state.settings.chapters = chaptersOf(state.settings.level).map((_, i) => i); save(); renderSetup(); });
+$('none').addEventListener('click', () => { state.settings.chapters = []; save(); renderSetup(); });
+document.querySelectorAll('.seg[data-setting]').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.settings[seg.dataset.setting] = b.dataset.v; save(); renderSetup();
+}));
+
+// ================= ROUND =================
+let round = null;
+let writer = null;   // the Hanzi Writer instance for the current kanji
+let current = null;  // { q, helped, done }
+
+function startRound(onlyThese) {
+  const all = selectedQuestions();
+  const deck = onlyThese ? all.filter(q => onlyThese.includes(q.k)) : all;
+  round = { deck: shuffle(deck), pool: all, i: 0, results: [], endless: !onlyThese && state.settings.length === 'endless' };
+  showScreen('play');
+  nextQuestion();
+}
+
+function pickEndless(prev) {
+  const now = Date.now();
+  let best = null, bestScore = Infinity;
+  for (const q of round.pool) {
+    if (q.k === prev && round.pool.length > 1) continue;
+    const c = card(q.k);
+    let score = Math.random();
+    if (!c.lastSeen) score -= 5;
+    else if (now - c.lastSeen >= BOX_WAIT_MIN[c.box] * 60000) score -= 10 + (5 - c.box);
+    if (c.lastResult === 'wrong') score -= 3;
+    if (score < bestScore) { bestScore = score; best = q; }
+  }
+  return best;
+}
+
+// Show the faded guide? Depends on the setting, and for "When cold"
+// on whether this kanji is new or has cooled down to the two coldest steps.
+function wantsGuide(k) {
+  const g = state.settings.guide;
+  if (g === 'always') return true;
+  if (g === 'never') return false;
+  const c = card(k);
+  return !c.lastSeen || heatLevel(c) <= 1;
+}
+
+function boardSize() {
+  // Fit the square into the space between the prompt and the buttons.
+  const pad = $('pad').getBoundingClientRect();
+  return Math.floor(Math.max(180, Math.min(pad.width, pad.height - 8, 420)));
+}
+
+function nextQuestion() {
+  let q;
+  if (round.endless) {
+    q = pickEndless(current?.q.k);
+    $('count').textContent = `${round.results.length} drawn`;
+    $('progress').style.width = '0%';
+  } else {
+    if (round.i >= round.deck.length) return finishRound();
+    q = round.deck[round.i];
+    $('count').textContent = `${round.i + 1} / ${round.deck.length}`;
+    $('progress').style.width = `${(round.i / round.deck.length) * 100}%`;
+  }
+  current = { q, helped: false, done: false };
+
+  $('meaning').textContent = q.meaning;
+  $('reading').textContent = q.reading;
+  $('note').textContent = wantsGuide(q.k) ? 'Guide on: trace the faded shape.' : '';
+  setActions(false);
+
+  const size = boardSize();
+  $('board').style.setProperty('--size', size + 'px');
+  $('board').innerHTML = '';
+  writer = HanziWriter.create('board', q.k, {
+    width: size, height: size, padding: 14,
+    showCharacter: false,
+    showOutline: wantsGuide(q.k),
+    strokeColor: getComputedStyle(document.body).color,
+    drawingWidth: 22,
+    charDataLoader: (ch, onLoad) => onLoad(STROKES[ch]),
+  });
+  writer.quiz({
+    leniency: 1.2,
+    showHintAfterMisses: false,
+    onComplete: ({ totalMistakes }) => finish(totalMistakes <= MISTAKES_ALLOWED && !current.helped, totalMistakes),
+  });
+}
+
+// Hint: flash the outline for a moment. Counts as help.
+function hint() {
+  if (current.done) return;
+  current.helped = true;
+  writer.showOutline();
+  setTimeout(() => { if (!current.done && !wantsGuide(current.q.k)) writer.hideOutline(); }, 1200);
+}
+
+// Show me: stop the quiz and animate the strokes in order. Counts as a miss.
+function showMe() {
+  if (current.done) return;
+  current.helped = true;
+  writer.cancelQuiz();
+  writer.hideCharacter();
+  writer.animateCharacter();
+  finish(false, null);
+}
+
+function setActions(done) {
+  $('actions').innerHTML = done
+    ? '<button class="next" id="next" style="grid-column:1/-1">Next</button>'
+    : '<button id="hint">Hint</button><button id="giveup">Show me</button>';
+}
+// The buttons are re-created for each kanji, so listen on their container.
+$('actions').addEventListener('click', e => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'hint') hint();
+  if (id === 'giveup') showMe();
+  if (id === 'next') nextQuestion();
+});
+document.addEventListener('keydown', e => {
+  if (!$('play').hidden && current?.done && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); nextQuestion(); }
+});
+
+function finish(ok, mistakes) {
+  if (current.done) return;
+  current.done = true;
+  const q = current.q;
+  const before = card(q.k);
+  const wasWrongBefore = before.lastResult === 'wrong';
+
+  const how = mistakes === null ? 'Here is how it goes.'
+    : ok ? (mistakes ? 'Right, with one slip.' : 'Right.')
+    : current.helped ? 'Done, with help.' : `${mistakes} wrong strokes.`;
+  $('note').textContent =
+    ok && wasWrongBefore ? `Missed it last time, not now. ${q.k} · ${q.reading}` :
+    !ok && wasWrongBefore ? `Missed again. ${q.k} · ${q.reading}` : `${how} ${q.k} · ${q.reading}`;
+
+  state.cards[q.k] = {
+    ...before,
+    box: ok ? Math.min(5, before.box + 1) : 0,
+    right: before.right + (ok ? 1 : 0),
+    wrong: before.wrong + (ok ? 0 : 1),
+    lastResult: ok ? 'right' : 'wrong',
+    lastSeen: Date.now(),
+  };
+  save();
+  round.results.push({ q, ok, wasWrongBefore });
+  round.i++;
+  setActions(true);
+}
+
+// ================= END =================
+const chip = (q, cls) => `<div class="chip ${cls}"><b>${q.k}</b><span>${q.reading} · ${q.meaning}</span></div>`;
+
+function finishRound() {
+  if (writer) { try { writer.cancelQuiz(); } catch {} }
+  const res = round.results;
+  const right = res.filter(r => r.ok).length;
+  const missed = res.filter(r => !r.ok);
+  const improved = res.filter(r => r.ok && r.wasWrongBefore);
+  if (!round.endless && res.length) { state.lastRound = { right, total: res.length, at: Date.now() }; save(); }
+
+  $('score').innerHTML = `${right}<small> / ${res.length}</small>`;
+  $('scoreLine').textContent = !res.length ? 'No drawings this time.' : missed.length ? `${missed.length} to work on.` : 'Clean round. Every one right.';
+  $('improvedBox').hidden = !improved.length;
+  $('improved').innerHTML = improved.map(r => chip(r.q, 'good')).join('');
+  $('missedBox').hidden = !missed.length;
+  $('missed').innerHTML = missed.map(r => chip(r.q, 'bad')).join('');
+  $('retry').hidden = !missed.length;
+  $('retry').onclick = () => startRound(missed.map(r => r.q.k));
+  $('grid').innerHTML = selectedQuestions().map(q => heatCell(card(q.k), q.k, `${q.reading} · ${q.meaning}`)).join('');
+  showScreen('end');
+}
+
+$('start').addEventListener('click', () => startRound());
+$('again').addEventListener('click', () => { renderSetup(); showScreen('setup'); });
+$('stop').addEventListener('click', finishRound);
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if (b.dataset.armed) { state.cards = {}; state.lastRound = null; save(); b.textContent = 'Progress erased'; delete b.dataset.armed; finishRound(); }
+  else { b.textContent = 'Tap again to erase drawing progress'; b.dataset.armed = 1; }
+});
+
+renderSetup();
+showScreen('setup');
+}
+</script>
+</body>
+</html>
