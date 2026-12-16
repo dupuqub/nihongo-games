@@ -16,6 +16,7 @@ kanji/index.html    Kanji trainer (game logic).
 kanji/data.js       Kanji by JLPT level → chapters → [kanji, reading, meaning]. Shared by both kanji games.
 kanji-draw/         Drawing game: index.html, strokes.js (stroke data), vendor/hanzi-writer.min.js.
 tools/build-strokes.py  Rebuilds kanji-draw/strokes.js after adding kanji to kanji/data.js.
+manifest.webmanifest + icons/   Lets phones install the site as an app (home-screen icon).
 LICENSE             PolyForm Noncommercial 1.0.0 (free to use/change, no selling).
 ```
 Each game is one self-contained page. New games get their own folder and a card on `index.html`.
