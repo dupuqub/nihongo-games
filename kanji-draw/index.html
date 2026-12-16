@@ -27,6 +27,7 @@
 #board{width:var(--size);height:var(--size);background:var(--card);border:2px solid var(--line);border-radius:18px;touch-action:none}
 .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .actions button{font:600 17px Inter,sans-serif;min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.actions button{touch-action:none;user-select:none;-webkit-user-select:none}
 .actions button.next{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 </head>
@@ -79,7 +80,7 @@
   <div id="pad"><div id="board"></div></div>
   <div class="note" id="note"></div>
   <div class="actions" id="actions">
-    <button id="hint">Hint</button>
+    <button id="hint">Hold for hint</button>
     <button id="giveup">Show me</button>
   </div>
 </section>
@@ -263,6 +264,7 @@ function nextQuestion() {
     width: size, height: size, padding: 14,
     showCharacter: false,
     showOutline: wantsGuide(q.k),
+    outlineColor: inkWithAlpha(GUIDE_ALPHA),
     strokeColor: getComputedStyle(document.body).color,
     drawingWidth: 22,
     charDataLoader: (ch, onLoad) => onLoad(STROKES[ch]),
@@ -274,12 +276,50 @@ function nextQuestion() {
   });
 }
 
-// Hint: flash the outline for a moment. Counts as help.
-function hint() {
+// ----- Hint: press and hold -----
+// A quick tap flashes the shape very faintly. Holding "charges" it:
+// the longer you hold, the darker it gets (full strength after HINT_CHARGE_MS).
+// When you let go it stays a moment, then fades back out. Any hint counts as help.
+const GUIDE_ALPHA = 0.14;      // how faint the always-on guide is
+const HINT_MIN_ALPHA = 0.12;   // a quick tap
+const HINT_CHARGE_MS = 1500;   // hold this long for full darkness
+let hintStart = 0, hintFrame = 0, hintAlpha = 0, hintFadeTimer = 0;
+
+// The page's ink colour with some transparency, e.g. "rgba(29,26,22,0.4)".
+function inkWithAlpha(a) {
+  const [r, g, b] = getComputedStyle(document.body).color.match(/\d+/g);
+  return `rgba(${r},${g},${b},${a.toFixed(2)})`;
+}
+
+function setOutline(alpha) {
+  writer.updateColor('outlineColor', inkWithAlpha(alpha), { duration: 0 });
+  writer.showOutline({ duration: 0 });
+}
+
+function hintDown() {
   if (current.done) return;
   current.helped = true;
-  writer.showOutline();
-  setTimeout(() => { if (!current.done && !wantsGuide(current.q.k)) writer.hideOutline(); }, 1200);
+  clearTimeout(hintFadeTimer);
+  hintStart = performance.now();
+  const charge = () => {
+    const t = Math.min(1, (performance.now() - hintStart) / HINT_CHARGE_MS);
+    hintAlpha = HINT_MIN_ALPHA + (1 - HINT_MIN_ALPHA) * t;
+    setOutline(hintAlpha);
+    hintFrame = requestAnimationFrame(charge);
+  };
+  charge();
+}
+
+function hintUp() {
+  if (!hintFrame) return;
+  cancelAnimationFrame(hintFrame);
+  hintFrame = 0;
+  // Stronger hints stay visible a bit longer before fading.
+  hintFadeTimer = setTimeout(() => {
+    if (!writer) return;
+    if (wantsGuide(current.q.k)) setOutline(GUIDE_ALPHA);
+    else writer.hideOutline({ duration: 300 });
+  }, 300 + 700 * hintAlpha);
 }
 
 // Show me: stop the quiz and animate the strokes in order. Counts as a miss.
@@ -295,15 +335,19 @@ function showMe() {
 function setActions(done) {
   $('actions').innerHTML = done
     ? '<button class="next" id="next" style="grid-column:1/-1">Next</button>'
-    : '<button id="hint">Hint</button><button id="giveup">Show me</button>';
+    : '<button id="hint">Hold for hint</button><button id="giveup">Show me</button>';
 }
 // The buttons are re-created for each kanji, so listen on their container.
 $('actions').addEventListener('click', e => {
   const id = e.target.closest('button')?.id;
-  if (id === 'hint') hint();
   if (id === 'giveup') showMe();
   if (id === 'next') nextQuestion();
 });
+// Hold-to-charge needs press and release, not click.
+$('actions').addEventListener('pointerdown', e => { if (e.target.closest('#hint')) { e.preventDefault(); hintDown(); } });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
+  $('actions').addEventListener(ev, hintUp);
+}
 document.addEventListener('keydown', e => {
   if (!$('play').hidden && current?.done && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); nextQuestion(); }
 });
@@ -311,6 +355,7 @@ document.addEventListener('keydown', e => {
 function finish(ok, mistakes) {
   if (current.done) return;
   current.done = true;
+  hintUp();
   const q = current.q;
   const before = card(q.k);
   const wasWrongBefore = before.lastResult === 'wrong';

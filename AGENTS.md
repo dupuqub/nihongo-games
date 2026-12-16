@@ -42,6 +42,7 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 ## Drawing game rules
 - Prompt shows meaning + reading; you draw from memory. Hanzi Writer checks each stroke and its order.
 - Right = finished with at most 1 wrong stroke and no Hint / Show me.
+- Hint is press-and-hold: a quick tap flashes the shape very faintly; holding darkens it to full over 1.5 s; it fades after release.
 - "Faded guide" setting: Never / When cold (new or heat step 0–1) / Always.
 - Stroke data and the library have their own licenses (see README); keep them in `kanji-draw/`.
 
