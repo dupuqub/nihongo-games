@@ -1,7 +1,7 @@
 /* Shared look for every Nihongo game. */
 :root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#16130f);--ink:light-dark(#1d1a16,#f3ede2);--soft:light-dark(#6d655a,#a99f90);--card:light-dark(#fff,#221e18);--line:light-dark(#e6ddcd,#3a332a);--red:#d6382d;--green:#2f8f5b}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px max(5vw,16px) 40px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px max(5vw,16px) 40px}
 a{color:inherit}
 main{width:100%;max-width:520px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
