@@ -54,6 +54,9 @@
 
   <button class="big" id="start">Start</button>
   <p class="small" id="lastRound"></p>
+  <h2><span id="overviewTitle">Whole level</span></h2>
+  <div class="grid" id="overview"></div>
+  <div class="legend"><span>Weak</span><i class="cell l0"></i><i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><span>Strong</span></div>
 </section>
 
 <!-- ============ PLAY ============ -->
@@ -82,7 +85,8 @@
 
   <h2>Chapters you picked</h2>
   <div class="grid" id="grid"></div>
-  <p class="small">Green: you know it. Red: still weak. Faded: not seen yet.<br>
+  <div class="legend"><span>Weak</span><i class="cell l0"></i><i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><span>Strong</span></div>
+  <p class="small">Hotter means you know it well and saw it recently. Each day without practice cools it one step; after 4 days it's at the coldest. Faded: not seen yet.<br>
     Progress is saved in this browser. <button id="reset">Reset kanji progress</button></p>
 </section>
 
@@ -125,6 +129,8 @@ const levelQuestions = () => chaptersOf(state.settings.level).flatMap(c => c.kan
 
 // ================= SETUP =================
 function renderSetup() {
+  $('overviewTitle').textContent = `${state.settings.level} at a glance`;
+  $('overview').innerHTML = levelQuestions().map(q => heatCell(card(q.k), q.k, `${q.reading} · ${q.meaning}`)).join('');
   $('levels').innerHTML = Object.keys(LEVELS).map(l =>
     `<button data-v="${l}" aria-pressed="${l === state.settings.level}" ${LEVELS[l] ? '' : 'disabled'}>${l}${LEVELS[l] ? '' : ' · soon'}</button>`
   ).join('');
@@ -258,6 +264,19 @@ document.addEventListener('keydown', e => {
 });
 
 // ================= END =================
+// Heat 0..1 for the map: half accuracy, half spaced-repetition box.
+function heatOf(c) {
+  const acc = c.right / Math.max(1, c.right + c.wrong);
+  return Math.max(0.08, 0.5 * acc + 0.5 * (c.box / 5));
+}
+function heatCell(c, label, title) {
+  if (!c.lastSeen) return `<div class="cell new" title="${title}">${label}</div>`;
+  // 5 steps: 0 coldest .. 4 hottest. Every full day since you last saw it
+  // drops one step, so after 4-5 days without practice it's ice cold again.
+  const days = Math.floor((Date.now() - c.lastSeen) / 86400000);
+  const level = Math.max(0, Math.min(4, Math.floor(heatOf(c) * 5)) - days);
+  return `<div class="cell l${level}" title="${title} · ${c.right} right, ${c.wrong} wrong">${label}</div>`;
+}
 const chip = (q, cls) => `<div class="chip ${cls}"><b>${q.k}</b><span>${q.reading} · ${q.meaning}</span></div>`;
 
 function finishRound() {
@@ -278,8 +297,7 @@ function finishRound() {
 
   $('grid').innerHTML = selectedQuestions().map(q => {
     const c = card(q.k);
-    const cls = !c.lastSeen ? 'new' : (c.lastResult === 'wrong' || c.box < 2) ? 'weak' : 'ok';
-    return `<div class="cell ${cls}" title="${q.reading} · ${q.meaning}">${q.k}</div>`;
+    return heatCell(c, q.k, `${q.reading} · ${q.meaning}`);
   }).join('');
   showScreen('end');
 }
