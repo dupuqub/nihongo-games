@@ -1,0 +1,647 @@
+{
+  "theme": "picturebook",
+  "round": 1,
+  "scale": 1,
+  "font": "Klee One",
+  "made_with": "OpenAI ImageGen + SVG + Sharp",
+  "seasons_done": [
+    "winter",
+    "spring",
+    "summer",
+    "autumn"
+  ],
+  "keyed": {},
+  "nine_slice": {
+    "ui/card.png": {
+      "insets": [
+        56,
+        56,
+        72,
+        56
+      ],
+      "content": [
+        40,
+        40,
+        56,
+        40
+      ]
+    },
+    "ui/card-glow.png": {
+      "insets": [
+        56,
+        56,
+        72,
+        56
+      ]
+    },
+    "ui/bubble.png": {
+      "insets": [
+        70,
+        70,
+        82,
+        70
+      ],
+      "content": [
+        36,
+        48,
+        48,
+        48
+      ]
+    },
+    "ui/panel.png": {
+      "insets": [
+        80,
+        80,
+        96,
+        80
+      ],
+      "content": [
+        64,
+        64,
+        72,
+        64
+      ]
+    },
+    "ui/pill.png": {
+      "insets": [
+        56,
+        56,
+        64,
+        56
+      ],
+      "content": [
+        20,
+        32,
+        24,
+        32
+      ]
+    },
+    "ui/pill-on.png": {
+      "insets": [
+        56,
+        56,
+        64,
+        56
+      ],
+      "content": [
+        20,
+        32,
+        24,
+        32
+      ]
+    },
+    "ui/choice.png": {
+      "insets": [
+        56,
+        56,
+        64,
+        56
+      ],
+      "content": [
+        24,
+        24,
+        32,
+        24
+      ]
+    },
+    "ui/choice-on.png": {
+      "insets": [
+        56,
+        56,
+        64,
+        56
+      ],
+      "content": [
+        24,
+        24,
+        32,
+        24
+      ]
+    },
+    "ui/slider-track.png": {
+      "insets": [
+        24,
+        24,
+        24,
+        24
+      ]
+    },
+    "ui/slider-fill.png": {
+      "insets": [
+        24,
+        24,
+        24,
+        24
+      ]
+    },
+    "ui/drawing-board.png": {
+      "insets": [
+        80,
+        80,
+        80,
+        80
+      ]
+    }
+  },
+  "anchors": {
+    "buddy/kabutomushi-idle.png": {
+      "feet": [
+        50,
+        95.3125
+      ]
+    },
+    "buddy/kabutomushi-blink.png": {
+      "feet": [
+        50,
+        95.3125
+      ]
+    },
+    "buddy/kabutomushi-talk.png": {
+      "feet": [
+        50,
+        95.3125
+      ]
+    },
+    "buddy/kabutomushi-happy.png": {
+      "feet": [
+        50,
+        95.3125
+      ]
+    },
+    "buddy/kabutomushi-idle-strip.png": {
+      "feet": [
+        50,
+        95.3125
+      ],
+      "frame": [
+        512,
+        512
+      ]
+    },
+    "buddy/temari-idle.png": {
+      "feet": [
+        50,
+        95.3125
+      ]
+    },
+    "buddy/temari-blink.png": {
+      "feet": [
+        50,
+        95.3125
+      ]
+    },
+    "buddy/temari-talk.png": {
+      "feet": [
+        50,
+        95.3125
+      ]
+    },
+    "buddy/temari-happy.png": {
+      "feet": [
+        50,
+        95.3125
+      ]
+    },
+    "buddy/temari-idle-strip.png": {
+      "feet": [
+        50,
+        95.3125
+      ],
+      "frame": [
+        512,
+        512
+      ]
+    },
+    "buddy/hotaru-idle.png": {
+      "feet": [
+        50,
+        95.3125
+      ],
+      "tail": [
+        50,
+        84
+      ]
+    },
+    "buddy/hotaru-blink.png": {
+      "feet": [
+        50,
+        95.3125
+      ],
+      "tail": [
+        50,
+        84
+      ]
+    },
+    "buddy/hotaru-talk.png": {
+      "feet": [
+        50,
+        95.3125
+      ],
+      "tail": [
+        50,
+        84
+      ]
+    },
+    "buddy/hotaru-happy.png": {
+      "feet": [
+        50,
+        95.3125
+      ],
+      "tail": [
+        50,
+        84
+      ]
+    },
+    "buddy/hotaru-idle-strip.png": {
+      "feet": [
+        50,
+        95.3125
+      ],
+      "frame": [
+        512,
+        512
+      ]
+    },
+    "buddy/hotaru-glow.png": {
+      "center": [
+        50,
+        50
+      ]
+    },
+    "room/lamp-glow.png": {
+      "center": [
+        19,
+        73.2394366197183
+      ]
+    },
+    "room/plant.png": {
+      "base": [
+        50,
+        100
+      ]
+    },
+    "tree/trunk.png": {
+      "base": [
+        50,
+        98
+      ],
+      "top": [
+        50,
+        2
+      ]
+    },
+    "tree/branch-1.png": {
+      "base": [
+        2,
+        50
+      ],
+      "tip": [
+        98,
+        50
+      ]
+    },
+    "tree/branch-2.png": {
+      "base": [
+        2,
+        50
+      ],
+      "tip": [
+        98,
+        50
+      ]
+    },
+    "tree/branch-3.png": {
+      "base": [
+        2,
+        50
+      ],
+      "tip": [
+        98,
+        50
+      ]
+    },
+    "tree/branch-4.png": {
+      "base": [
+        2,
+        50
+      ],
+      "tip": [
+        98,
+        50
+      ]
+    },
+    "tree/twig-1.png": {
+      "base": [
+        2,
+        50
+      ],
+      "tip": [
+        98,
+        50
+      ]
+    },
+    "tree/twig-2.png": {
+      "base": [
+        2,
+        50
+      ],
+      "tip": [
+        98,
+        50
+      ]
+    },
+    "tree/twig-3.png": {
+      "base": [
+        2,
+        50
+      ],
+      "tip": [
+        98,
+        50
+      ]
+    },
+    "tree/knot.png": {
+      "center": [
+        50,
+        50
+      ]
+    },
+    "tree/leaves-spring-1.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-spring-2.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-spring-3.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-spring-4.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-spring-5.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-spring-6.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-spring-1.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-spring-2.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-spring-3.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-summer-1.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-summer-2.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-summer-3.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-summer-4.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-summer-5.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-summer-6.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-summer-1.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-summer-2.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-summer-3.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-autumn-1.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-autumn-2.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-autumn-3.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-autumn-4.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-autumn-5.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-autumn-6.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-autumn-1.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-autumn-2.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-autumn-3.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-winter-1.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-winter-2.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-winter-3.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-winter-4.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-winter-5.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-winter-6.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-winter-1.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-winter-2.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/leaves-pale-winter-3.png": {
+      "attach": [
+        50,
+        80
+      ]
+    },
+    "tree/blossom-1.png": {
+      "attach": [
+        50,
+        90
+      ]
+    },
+    "tree/buds-1.png": {
+      "attach": [
+        50,
+        90
+      ]
+    },
+    "tree/blossom-2.png": {
+      "attach": [
+        50,
+        90
+      ]
+    },
+    "tree/buds-2.png": {
+      "attach": [
+        50,
+        90
+      ]
+    },
+    "tree/blossom-3.png": {
+      "attach": [
+        50,
+        90
+      ]
+    },
+    "tree/buds-3.png": {
+      "attach": [
+        50,
+        90
+      ]
+    },
+    "tree/sprout.png": {
+      "base": [
+        50,
+        98
+      ]
+    },
+    "tree/ground.png": {
+      "base": [
+        50,
+        40
+      ]
+    },
+    "tree/leaf-fall-autumn-1.png": {
+      "center": [
+        50,
+        50
+      ]
+    },
+    "tree/leaf-fall-autumn-2.png": {
+      "center": [
+        50,
+        50
+      ]
+    }
+  },
+  "notes": "see notes.md"
+}
