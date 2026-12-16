@@ -20,10 +20,10 @@ main{width:100%;max-width:560px;margin-top:24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px 24px;text-align:center}
 .kana{font:700 clamp(96px,28vw,160px)/1 "Zen Maru Gothic",serif;margin:8px 0 20px}
 .memo{min-height:24px;color:var(--soft);font-size:15px}
-form{display:flex;gap:8px;margin-top:20px}
-input{flex:1;font:600 20px Inter,sans-serif;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
-input:focus{outline:none;border-color:var(--ink)}
-form button{font:600 16px Inter,sans-serif;padding:0 20px;border:0;border-radius:14px;background:var(--red);color:#fff;cursor:pointer;min-height:48px}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+.options button{font:600 22px Inter,sans-serif;padding:16px 8px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:64px;position:relative}
+.options button:hover{border-color:var(--ink)}
+.options button small{position:absolute;top:6px;left:10px;font-size:11px;color:var(--soft)}
 .result{margin-top:18px;min-height:52px;font-size:17px}
 .right{color:var(--green);font-weight:600}
 .wrong{color:var(--red);font-weight:600}
@@ -56,10 +56,7 @@ footer button{background:none;border:0;color:var(--soft);text-decoration:underli
   <div class="card">
     <div class="memo" id="memo"></div>
     <div class="kana" id="kana">ア</div>
-    <form id="form" autocomplete="off">
-      <input id="answer" placeholder="romaji" autocapitalize="off" spellcheck="false" enterkeyhint="go">
-      <button>Check</button>
-    </form>
+    <div class="options" id="options"></div>
     <div class="result" id="result"></div>
   </div>
 
@@ -91,8 +88,6 @@ const KANA = [
   ['ra','ら','ラ'],['ri','り','リ'],['ru','る','ル'],['re','れ','レ'],['ro','ろ','ロ'],
   ['wa','わ','ワ'],['wo','を','ヲ'],['n','ん','ン'],
 ];
-// Accepted alternative spellings.
-const ALIASES = { si:'shi', ti:'chi', tu:'tsu', hu:'fu', o:'o', nn:'n' };
 
 // Spaced repetition: box 0..5. Right answer moves up a box, wrong drops to 0.
 // A card is "due" once this much time has passed since you last saw it.
@@ -164,15 +159,18 @@ function show() {
   current = pickNext();
   $('kana').textContent = current.ch;
   $('memo').textContent = memoFor(current.ch);
-  $('answer').value = '';
-  $('answer').focus();
+  // Four choices: the right romaji plus three different wrong ones.
+  const wrong = [...new Set(KANA.map(r => r[0]))].filter(r => r !== current.romaji);
+  const picks = [current.romaji];
+  while (picks.length < 4) {
+    const r = wrong.splice(Math.floor(Math.random() * wrong.length), 1)[0];
+    picks.push(r);
+  }
+  picks.sort(() => Math.random() - 0.5);
+  $('options').innerHTML = picks.map((r, i) => `<button data-r="${r}"><small>${i + 1}</small>${r}</button>`).join('');
 }
 
-function check(e) {
-  e.preventDefault();
-  let guess = $('answer').value.trim().toLowerCase();
-  if (!guess) return;
-  guess = ALIASES[guess] || guess;
+function check(guess) {
 
   const before = card(current.ch);
   const ok = guess === current.romaji;
@@ -214,7 +212,15 @@ function render() {
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
 }
 
-$('form').addEventListener('submit', check);
+$('options').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) check(b.dataset.r);
+});
+// Keys 1-4 pick an option.
+document.addEventListener('keydown', e => {
+  const b = $('options').children[Number(e.key) - 1];
+  if (b) check(b.dataset.r);
+});
 $('modes').addEventListener('click', e => {
   const mode = e.target.closest('button')?.dataset.mode;
   if (!mode) return;
