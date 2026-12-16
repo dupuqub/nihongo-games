@@ -50,15 +50,22 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 - Stroke data and the library have their own licenses (see README); keep them in `kanji-draw/`.
 
 ## Mado (窓) rules — a different style on purpose
-- No English in the game itself. Words are taught by picture + kana + the phone's Japanese voice (Web Speech API).
+- No English in the game itself. Words are taught by picture + kana + the phone's Japanese voice.
 - A room with a window: the view is Tokyo (default, standard Japanese) or Osaka (Kansai words like おおきに, あかん, なんぼ).
   Words with a Kansai form have `osaka: {kana, romaji}` in words.js; progress is keyed by the Tokyo kana.
-- The sky follows the real clock (morning/day/evening/night). `?time=night` previews.
-- Buddy = only a skin (kabutomushi, temari, hotaru). Add one by adding an entry to BUDDIES in art.js; logic never changes.
-  It grows through 4 stages by words learned (0, 5, 15, 25).
-- Lessons are postcards; each unlocks the next (no skipping). Listen first, then pick the picture; each word needs 2 right.
-  A wrong tap never says "wrong": the buddy shows the right one again.
-- Art is hand-drawn SVG; pictures for words are emoji for now. Ideas: real illustrations, more homes (countryside), seasons.
+- The sky follows the real clock. `?time=night` previews.
+- The buddy (kabutomushi, temari, hotaru) is only a skin and never changes. Add one in BUDDIES (art.js).
+- **Progress is the tree** outside the window. It grows slowly: each word adds (box/5)², and boxes 4–5 need reviews days apart.
+  Being away never shrinks it; it goes "quiet" (fewer, paler leaves) for up to 14 days, and wakes when you play.
+- **One continuous flow, no lessons.** Each turn picks: a word missed 2 turns ago → (warm-up after >2 days away) →
+  a new word when `pace` turns have passed and fewer than 4 words are shaky → a word met only in silence, replayed with
+  the voice → otherwise the weakest word that's ready (spaced repetition).
+- **Pace** (turns between new words, 4–12) adapts every 5 turns, aiming at ~85% right. Pictures per question: 2–4 by accuracy.
+- **Gentle memory**: each word stores heard/silent (sound on/off), slow answers (>6 s), lastOk. A right answer moves a word up
+  only if it was due and not slow. A miss drops it 2 boxes, never to zero, and brings it back soon. Never says "wrong".
+- The 📓 notebook shows soft notes (tree, words met, pace, words met in silence, words ready, slow ones). No scores.
+- Saved under `mado-v2` (first version's `mado-v1` is migrated on load).
+- Ideas: things you learned appearing in the window (a cat on the roof after ねこ), seasons, real illustrations.
 
 ## Heat map rules (decided with the user — keep them)
 - 5 steps, classes `l0`–`l4` in `shared/style.css`:

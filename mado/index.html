@@ -64,6 +64,9 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 .icon{position:absolute;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:#fff9;backdrop-filter:blur(4px);font-size:20px;cursor:pointer;z-index:5}
 #gear{right:10px}#back{left:10px}
 .sndslot{position:absolute;top:calc(12px + env(safe-area-inset-top));right:62px;z-index:5}
+#book{left:10px}
+.book{background:var(--paper);border-radius:18px;padding:22px 22px 14px;width:min(88vw,420px);font:15px/1.5 system-ui,sans-serif;box-shadow:0 10px 30px #0006}
+.book p{margin:0 0 12px}.book .hint{color:#8d8272;font-size:13px;text-align:center;margin:4px 0 0}
 
 /* Choosing buddy / home */
 .choice{width:min(27vw,130px);aspect-ratio:1;padding:6px}
@@ -92,6 +95,7 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
   <div id="roomBox"></div>
   <button class="icon" id="back" hidden aria-label="back">←</button>
   <button class="icon" id="gear" aria-label="settings">⚙</button>
+  <button class="icon" id="book" aria-label="notebook">📓</button>
   <div class="sndslot"><span data-snd></span></div>
   <div id="bubble" hidden></div>
   <div id="desk"></div>
@@ -106,35 +110,63 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 // Speaker button in the header: tap = mute, hold = volume.
 document.querySelectorAll('[data-snd]').forEach(el => el.replaceWith(Sound.button()));
 
-const LESSONS = window.MADO_LESSONS;
 const { room, BUDDIES, timeOfDay } = window.MADO_ART;
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const DAY = 86400000;
+
+// Every word in teaching order (themes from words.js, one after another).
+const ALL = window.MADO_LESSONS.flatMap(l => l.words);
 
 // ================= SAVED STATE =================
-// words are keyed by their Tokyo kana, so switching home keeps progress.
-const KEY = 'mado-v1';
-const DEFAULTS = { buddy: null, home: null, romaji: false, done: [], words: {} };
-function load() { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return structuredClone(DEFAULTS); } }
+// Per word (keyed by its Tokyo kana, so switching home keeps progress):
+//   box 0..5     how well you know it (spaced repetition)
+//   right/wrong  answers
+//   heard/silent answers with sound on / with sound off
+//   slow         right answers that took a long time
+//   lastSeen     ms
+// pace = turns between new words (adapts). recent = last answers (true/false).
+const KEY = 'mado-v2';
+const DEFAULTS = { buddy: null, home: null, romaji: false, words: {}, pace: 6, recent: [], lastVisit: 0 };
+function load() {
+  try {
+    const v2 = JSON.parse(localStorage.getItem(KEY));
+    if (v2) return { ...DEFAULTS, ...v2 };
+    // Coming from the first version: keep buddy, home, and what was learned.
+    const v1 = JSON.parse(localStorage.getItem('mado-v1'));
+    if (v1) {
+      const words = {};
+      for (const l of window.MADO_LESSONS) for (const w of l.words) {
+        const old = v1.words?.[w.kana];
+        if (v1.done?.includes(l.id) || old) words[w.kana] = { box: v1.done?.includes(l.id) ? 3 : Math.min(2, old.right), right: old?.right || 0, wrong: old?.wrong || 0, heard: 0, silent: old?.right || 0, slow: 0, lastSeen: old?.lastSeen || Date.now() };
+      }
+      return { ...DEFAULTS, buddy: v1.buddy, home: v1.home, romaji: v1.romaji, words };
+    }
+  } catch {}
+  return structuredClone(DEFAULTS);
+}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 const state = load();
 
-// ================= GROWING UP =================
-// The buddy grows with the number of words you've learned (finished lessons × their words).
-const GROW_AT = [0, 5, 15, 25]; // words needed for stage 0, 1, 2, 3
-const learnedCount = () => LESSONS.filter(l => state.done.includes(l.id)).reduce((n, l) => n + l.words.length, 0);
-const stage = () => GROW_AT.filter(n => learnedCount() >= n).length - 1;
+// ================= GROWTH (the tree) =================
+// The tree only grows with what you really know, and slowly on purpose:
+// each word adds (box/5)², so a word only counts a lot once it has held up over days
+// (boxes 4 and 5 need spaced reviews a day and three days apart).
+// Being away doesn't shrink it, it just goes quiet for a while.
+const growth = () => ALL.reduce((sum, w) => sum + (Math.min(5, state.words[w.kana]?.box || 0) / 5) ** 2, 0) / ALL.length;
+const daysAway = () => state.lastVisit ? (Date.now() - state.lastVisit) / DAY : 0;
+let quiet = Math.min(1, daysAway() / 14);
+const knownWell = () => ALL.filter(w => (state.words[w.kana]?.box || 0) >= 3).length;
 
 // ================= WORDS =================
-// The form of a word for the chosen home: Osaka uses its own form when there is one.
 function form(w) {
   const o = state.home === 'osaka' && w.osaka;
   return { key: w.kana, pic: w.pic, kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji };
 }
-
-// ================= VOICE =================
-// The phone's Japanese voice, shared with the other games (../shared/sound.js).
+const met = () => ALL.filter(w => state.words[w.kana]);
+const notMet = () => ALL.filter(w => !state.words[w.kana]);
+const soundOn = () => Sound.on && Sound.volume > 0;
 const say = text => Sound.say(text);
 
 // ================= DRAWING =================
@@ -143,7 +175,7 @@ let happy = false;
 const previewTime = new URLSearchParams(location.search).get('time');
 function drawRoom() {
   const b = BUDDIES[state.buddy || 'kabutomushi'];
-  $('roomBox').innerHTML = room({ home: state.home || 'tokyo', buddySvg: b.draw(stage(), happy), time: previewTime || timeOfDay() });
+  $('roomBox').innerHTML = room({ home: state.home || 'tokyo', buddySvg: b.draw(3, happy), time: previewTime || timeOfDay(), growth: growth(), quiet });
   placeBubble();
 }
 setInterval(drawRoom, 10 * 60 * 1000); // the sky follows the clock
@@ -157,7 +189,6 @@ function bubble(f, ask = false) {
   $('bubble').hidden = false;
   placeBubble();
 }
-// Put the bubble just above the buddy, wherever the window ended up on screen.
 function placeBubble() {
   const g = document.querySelector('.buddy'); if (!g || $('bubble').hidden) return;
   const r = g.getBoundingClientRect(), app = $('app').getBoundingClientRect();
@@ -167,9 +198,7 @@ function placeBubble() {
 }
 addEventListener('resize', placeBubble);
 $('bubble').addEventListener('click', () => bubbleWord && say(bubbleWord.kana));
-
 function cheer() { happy = true; drawRoom(); setTimeout(() => { happy = false; drawRoom(); }, 900); }
-
 function petals(n = 26) {
   for (let i = 0; i < n; i++) {
     const p = document.createElement('div');
@@ -180,39 +209,51 @@ function petals(n = 26) {
     $('app').append(p); setTimeout(() => p.remove(), 6500);
   }
 }
+const miniBuddy = id => `<svg viewBox="-45 -80 90 90">${BUDDIES[id].draw(3, false)}</svg>`;
 
-// A tiny SVG of a buddy for cards. Uses the gradients defined in the room SVG.
-const miniBuddy = (id, st = 3) => `<svg viewBox="-45 -80 90 90">${BUDDIES[id].draw(st, false)}</svg>`;
+// ================= IDLE: the room, a play button, the notebook =================
+let token = 0; // bumps when leaving the flow, so its pending steps stop
 
-// ================= SCREENS =================
-let token = 0; // bumps when leaving a lesson, so its pending steps stop
-
-function showHome() {
+function showIdle() {
   token++;
-  $('back').hidden = true; $('gear').hidden = false; bubble(null);
+  $('back').hidden = true; $('gear').hidden = false; $('book').hidden = false;
   if (!state.buddy || !state.home) return showSettings(true);
   drawRoom();
-  const firstOpen = LESSONS.findIndex(l => !state.done.includes(l.id));
-  $('desk').innerHTML = `<div class="row">${LESSONS.map((l, i) => {
-    const locked = i > 0 && !state.done.includes(LESSONS[i - 1].id);
-    if (locked) return `<div class="card post locked">🔒</div>`;
-    const done = state.done.includes(l.id);
-    return `<button class="card post ${i === firstOpen ? 'next' : ''}" data-i="${i}">
-      ${l.words.slice(0, 3).map(w => `<span class="em">${w.pic}</span>`).join('')}
-      ${done ? '<span class="hanko">済</span>' : ''}</button>`;
-  }).join('')}</div>`;
-  // The buddy invites you to the next postcard.
-  if (firstOpen >= 0) bubble({ kana: 'いこう！', romaji: 'ikō!' });
+  $('desk').innerHTML = `<div class="row" style="min-height:100%;align-content:center"><button class="card go" id="play" aria-label="play">▶</button></div>`;
+  $('play').onclick = () => flow();
+  bubble({ kana: 'いこう！', romaji: 'ikō!' });
 }
-$('desk').addEventListener('click', e => {
-  const b = e.target.closest('.post[data-i]');
-  if (b) runLesson(Number(b.dataset.i));
-});
 
-// Settings and first-time setup share one screen: pick buddy, pick home.
+// ================= NOTEBOOK: gentle notes, no scores =================
+function showNotebook() {
+  const ws = met().map(w => state.words[w.kana]);
+  const now = Date.now();
+  const silentOnly = met().filter(w => state.words[w.kana].heard === 0 && state.words[w.kana].silent > 0);
+  const waiting = met().filter(w => { const s = state.words[w.kana]; return now - s.lastSeen >= WAIT_MIN[s.box] * 60000; });
+  const slow = met().filter(w => state.words[w.kana].slow >= 2 && state.words[w.kana].box < 3);
+  const paceWord = state.pace <= 4 ? 'quick' : state.pace <= 8 ? 'steady' : 'calm';
+  const g = growth();
+  const treeWord = g < 0.1 ? 'a sprout' : g < 0.3 ? 'a sapling' : g < 0.6 ? 'a young tree' : g < 0.9 ? 'a tree' : 'a full tree';
+  const pics = list => list.map(w => w.pic).join(' ');
+  const notes = [
+    `🌱 Your tree is ${treeWord}.`,
+    `📖 ${ws.length} words met, ${knownWell()} known well, ${notMet().length} still to meet.`,
+    `🚶 Pace: ${paceWord}. New words come about every ${state.pace} turns, and the pace follows you.`,
+    silentOnly.length ? `🔇 ${silentOnly.length} words met only in silence: ${pics(silentOnly)}. They'll come back with the voice.` : '',
+    waiting.length ? `⏳ ${waiting.length} words are ready to come back: ${pics(waiting)}` : '',
+    slow.length ? `🐢 Taking a moment with: ${pics(slow)}. They'll come back a little more often.` : '',
+    quiet > 0.2 ? `🍂 The tree has been quiet for ${Math.round(daysAway())} days. It wakes up as you play.` : '',
+  ].filter(Boolean);
+  $('overlay').innerHTML = `<div class="book">${notes.map(n => `<p>${n}</p>`).join('')}<p class="hint">Tap to close</p></div>`;
+  $('overlay').hidden = false;
+  $('overlay').onclick = () => { $('overlay').hidden = true; };
+}
+$('book').addEventListener('click', showNotebook);
+
+// ================= SETTINGS =================
 function showSettings(firstTime = false) {
   token++;
-  bubble(null); $('gear').hidden = true; $('back').hidden = firstTime;
+  bubble(null); $('gear').hidden = true; $('book').hidden = true; $('back').hidden = firstTime;
   drawRoom();
   const homes = [['tokyo', 'とうきょう'], ['osaka', 'おおさか']];
   $('desk').innerHTML = `
@@ -236,16 +277,55 @@ function showSettings(firstTime = false) {
       if (b.dataset.armed) { Object.assign(state, structuredClone(DEFAULTS)); save(); showSettings(true); }
       else { b.dataset.armed = 1; b.textContent = 'リセット？ ✓'; }
     }
-    else if (b.id === 'go') { $('desk').onclick = null; showHome(); }
+    else if (b.id === 'go') { $('desk').onclick = null; showIdle(); }
   };
 }
 $('gear').addEventListener('click', () => showSettings(false));
-$('back').addEventListener('click', () => { $('desk').onclick = null; showHome(); });
+$('back').addEventListener('click', () => { $('desk').onclick = null; showIdle(); });
 
-// ================= A LESSON =================
-// 1) Listen: the buddy shows each thing and says its name.
-// 2) Your turn: the buddy asks for a word, you tap the picture. Each word needs 2 right.
-//    A wrong tap never says "wrong": the buddy just shows the right one again.
+// ================= THE FLOW =================
+// No lessons and no end: each turn picks what fits you right now.
+//  - a word that is ready to come back (spaced repetition, weakest first)
+//  - a word you missed a moment ago (it comes back after a couple of turns)
+//  - a word only met in silence, replayed with the voice when sound is on
+//  - a new word, but only when the pace says so and few words are still shaky
+// Pace aims at about 85% right: doing well → new words sooner; struggling → later, fewer pictures.
+const WAIT_MIN = [0, 2, 10, 60 * 24, 60 * 24 * 3, 60 * 24 * 7]; // minutes before a word is "ready" again, per box
+const SLOW_MS = 6000;
+
+function accuracy() { const r = state.recent.slice(-10); return r.length < 4 ? 0.85 : r.filter(Boolean).length / r.length; }
+// Checked every 5 turns, so the pace drifts instead of jumping.
+function adaptPace(turn) {
+  const a = accuracy();
+  if (state.recent.length < 6 || turn % 5) return;
+  if (a >= 0.9) state.pace = Math.max(4, state.pace - 1);
+  else if (a < 0.7) state.pace = Math.min(12, state.pace + 2);
+}
+
+function choose(session) {
+  const now = Date.now();
+  // Shaky = never answered right yet, or missed last time.
+  const shaky = met().filter(w => state.words[w.kana].box === 0 || state.words[w.kana].lastOk === false).length;
+  // A word missed a moment ago comes back first, once its turn arrives.
+  // The very start: meet two words before anything can be asked.
+  if (met().length < 2 && notMet().length) return { w: notMet()[0], kind: 'new' };
+  const soon = session.soon.findIndex(s => s.at <= session.turn);
+  if (soon >= 0) return { w: session.soon.splice(soon, 1)[0].w, kind: 'ask' };
+  // Back after days away: warm up with familiar words before anything new.
+  const warmingUp = session.turn < 6 && daysAway() > 2;
+  if (!warmingUp && notMet().length && session.sinceNew >= state.pace && shaky < 4) return { w: notMet()[0], kind: 'new' };
+  // Met only in silence and the sound is on now: let it be heard.
+  if (soundOn() && session.turn % 3 === 0) {
+    const silent = met().find(w => state.words[w.kana].heard === 0);
+    if (silent) return { w: silent, kind: 'hear' };
+  }
+  const ready = met().filter(w => w.kana !== session.last && now - state.words[w.kana].lastSeen >= WAIT_MIN[state.words[w.kana].box] * 60000);
+  const pool = ready.length ? ready : met().filter(w => w.kana !== session.last);
+  if (!pool.length) return { w: notMet()[0], kind: 'new' }; // very first turns
+  pool.sort((a, b) => state.words[a.kana].box - state.words[b.kana].box || Math.random() - 0.5);
+  return { w: pool[Math.floor(Math.random() * Math.min(3, pool.length))], kind: 'ask' };
+}
+
 function cards(list, cls = '') {
   $('desk').innerHTML = `<div class="row" style="min-height:100%;align-content:center">${list.map((f, i) =>
     `<button class="card pic enter ${cls}" data-k="${f.key}" style="animation-delay:${i * 60}ms">${f.pic}</button>`).join('')}</div>`;
@@ -256,71 +336,76 @@ function tapCard(my) {
   });
 }
 
-async function runLesson(i) {
-  const my = ++token;
-  const alive = () => my === token;
-  $('back').hidden = false; $('gear').hidden = true;
-  const lesson = LESSONS[i];
-  const words = lesson.words.map(form);
+// Show one thing and say it: how new words are met.
+async function listen(f, alive) {
+  cards([f], 'glow'); bubble(f); await say(f.kana); if (!alive()) return; await wait(500);
+}
 
-  for (const f of words) {
-    if (!alive()) return;
-    cards([f], 'glow'); bubble(f); await say(f.kana); await wait(650);
-  }
+async function flow() {
+  const my = ++token, alive = () => my === token;
+  $('back').hidden = false; $('gear').hidden = true; $('book').hidden = true;
+  const session = { turn: 0, sinceNew: Math.floor(state.pace / 2), soon: [], last: null };
+  // Coming back wakes the tree up again.
+  if (quiet > 0) { quiet = 0; drawRoom(); }
+  state.lastVisit = Date.now(); save();
 
-  const need = Object.fromEntries(words.map(f => [f.key, 2]));
-  const queue = shuffle([...words]);
-  let turn = 0;
-  while (queue.length && alive()) {
-    const f = queue.shift();
-    const n = turn < 3 ? 2 : 3; // start with 2 pictures, then 3
-    const options = shuffle([f, ...shuffle(words.filter(x => x !== f)).slice(0, n - 1)]);
-    cards(options); bubble(f, true); say(f.kana);
+  while (alive()) {
+    const pick = choose(session);
+    if (!pick.w) break;
+    const f = form(pick.w);
+    let st = state.words[f.key];
+
+    if (pick.kind === 'new') {
+      st = state.words[f.key] = { box: 0, right: 0, wrong: 0, heard: 0, silent: 0, slow: 0, lastSeen: Date.now() };
+      session.sinceNew = 0;
+      await listen(f, alive); if (!alive()) return;
+    } else if (pick.kind === 'hear') {
+      await listen(f, alive); if (!alive()) return;
+    }
+
+    // Ask. More pictures when things go well and the word is familiar.
+    const a = accuracy();
+    const n = st.box < 1 || a < 0.7 ? 2 : a >= 0.9 && st.box >= 3 ? 4 : 3;
+    const others = shuffle(met().filter(w => w.kana !== f.key && w.pic !== f.pic)).slice(0, n - 1).map(form);
+    if (!others.length) { session.turn++; session.sinceNew++; continue; } // need at least two words to ask
+    cards(shuffle([f, ...others])); bubble(f, true); say(f.kana);
+    const asked = performance.now();
     const picked = await tapCard(my);
     if (!alive()) return;
-    const stats = state.words[f.key] || { right: 0, wrong: 0 };
-    stats.lastSeen = Date.now();
-    if (picked.dataset.k === f.key) {
-      picked.classList.add('right'); stats.right++; cheer(); Sound.fx.right();
-      if (--need[f.key] > 0) queue.splice(Math.min(queue.length, 2 + Math.floor(Math.random() * 3)), 0, f);
+    const ok = picked.dataset.k === f.key;
+    const slow = performance.now() - asked > SLOW_MS;
+
+    // A right answer only moves a word up if enough time passed since you last saw it
+    // (spaced repetition). Answering the same word again a minute later still helps, but doesn't count twice.
+    const wasDue = Date.now() - st.lastSeen >= WAIT_MIN[st.box] * 60000;
+    // Remember how it was practiced, not just if it was right.
+    st.lastSeen = Date.now();
+    soundOn() ? st.heard++ : st.silent++;
+    if (ok) {
+      st.right++;
+      if (slow) st.slow++; else if (wasDue) st.box = Math.min(5, st.box + 1); // a slow right answer doesn't move it up yet
+      picked.classList.add('right'); cheer(); Sound.fx.right();
+      if (st.box === 3 && wasDue && !slow) { petals(14); Sound.fx.grow(); } // a word just became "known": the tree grows a bit
       await wait(800);
     } else {
-      stats.wrong++;
+      st.wrong++;
+      st.box = Math.max(0, st.box - 2); // gentle: down, not back to zero
       picked.classList.add('wrong'); Sound.fx.soft();
       document.querySelector(`.pic[data-k="${f.key}"]`)?.classList.add('glow');
       bubble(f); await say(f.kana); await wait(700);
-      need[f.key] = 2;
-      queue.splice(Math.min(queue.length, 1), 0, f); // ask again soon
+      session.soon.push({ w: pick.w, at: session.turn + 2 });
     }
-    state.words[f.key] = stats; save();
-    turn++;
-  }
-  if (!alive()) return;
-  finishLesson(lesson);
-}
-
-function finishLesson(lesson) {
-  const before = stage();
-  if (!state.done.includes(lesson.id)) state.done.push(lesson.id);
-  save();
-  const after = stage();
-  petals();
-  Sound.fx.done();
-  bubble(null);
-  if (after > before) {
-    // Growing up: show the buddy big, then back to the room.
-    $('overlay').innerHTML = `<svg viewBox="-60 -95 120 110">${BUDDIES[state.buddy].draw(after, true)}</svg>`;
-    $('overlay').hidden = false;
-    setTimeout(Sound.fx.grow, 500);
-    setTimeout(() => say(BUDDIES[state.buddy].label), 1500);
-    $('overlay').onclick = () => { $('overlay').hidden = true; showHome(); };
-  } else {
-    const my = token;
-    cheer(); setTimeout(() => { if (my === token) showHome(); }, 1600);
+    st.lastOk = ok;
+    state.recent = [...state.recent, ok].slice(-20);
+    adaptPace(session.turn + 1);
+    save();
+    session.last = f.key; session.turn++; session.sinceNew++;
+    drawRoom();
   }
 }
 
-showHome();
+state.lastVisit ||= 0;
+showIdle();
 }
 </script>
 </body>

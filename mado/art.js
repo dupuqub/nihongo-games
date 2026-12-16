@@ -1,6 +1,7 @@
 // All the drawings for 窓 (Mado), as SVG strings. No image files.
 // The room is one SVG, viewBox 0 0 400 284: wall, window with the view, windowsill.
 // Buddies are drawn with their feet at (0,0) so they sit on the sill.
+// The buddy never changes; progress is the tree outside, which grows slowly.
 
 window.MADO_ART = (() => {
 
@@ -122,8 +123,58 @@ window.MADO_ART = (() => {
       ${lanterns}`;
   }
 
+
+  // ---------- The tree: your progress ----------
+  // growth 0..1 (sapling → full tree), quiet 0..1 (how long you've been away: fewer, paler leaves).
+  // Each branch gets its randomness from its own path id, so the tree keeps its shape as it grows.
+  function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+
+  function tree(growth, quiet, t) {
+    const g = Math.max(0, Math.min(1, growth));
+    const maxDepth = 1.2 + g * 5;               // how many levels of branches exist
+    const bark = isNight(t) ? '#2a2033' : '#6b4a2e';
+    const greens = isNight(t) ? ['#24453a', '#2d5446', '#1d3a31'] : ['#5f9e4f', '#77b35d', '#4b8a45'];
+    const pale = isNight(t) ? '#3a4450' : '#a9b59a';
+    let wood = '', leaves = '', flowers = '';
+
+    function branch(x, y, len, ang, depth, width, id) {
+      const grow = Math.max(0, Math.min(1, maxDepth - depth)); // the newest level is still growing
+      if (grow <= 0) return;
+      const L = len * grow;
+      const ex = x + Math.cos(ang) * L, ey = y + Math.sin(ang) * L;
+      const bend = (hash(id + 'b') - 0.5) * L * 0.25;
+      wood += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${((x + ex) / 2 + bend).toFixed(1)} ${((y + ey) / 2).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="${bark}" stroke-width="${width.toFixed(1)}" stroke-linecap="round" fill="none"/>`;
+      const tip = depth + 1 >= maxDepth;
+      if (tip || depth >= 2) {
+        // A cluster of leaves; some fall away when you've been gone a while.
+        const n = tip ? 4 : 2;
+        for (let i = 0; i < n; i++) {
+          const k = id + 'l' + i;
+          if (hash(k + 'q') < quiet * 0.65) continue;
+          const lx = ex + (hash(k + 'x') - 0.5) * 18, ly = ey + (hash(k + 'y') - 0.5) * 14;
+          const col = hash(k + 'p') < quiet ? pale : greens[Math.floor(hash(k + 'c') * 3)];
+          leaves += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${(4 + g * 5 * grow).toFixed(1)}" fill="${col}" opacity=".92"/>`;
+          // Blossoms once the tree is well grown.
+          if (g > 0.55 && hash(k + 'f') < (g - 0.55) * 1.6 * (1 - quiet))
+            flowers += `<circle cx="${(lx + 3).toFixed(1)}" cy="${(ly - 2).toFixed(1)}" r="2.6" fill="#ffc6d3"/><circle cx="${(lx + 3).toFixed(1)}" cy="${(ly - 2).toFixed(1)}" r="1" fill="#f58aa5"/>`;
+        }
+      }
+      const kids = hash(id + 'n') < 0.3 ? 3 : 2;
+      for (let i = 0; i < kids; i++) {
+        const spread = 0.35 + hash(id + 's' + i) * 0.3;
+        const a = ang + (kids === 3 ? (i - 1) * spread : (i ? spread : -spread)) + (hash(id + 'a' + i) - 0.5) * 0.2;
+        branch(ex, ey, len * (0.7 + hash(id + 'm' + i) * 0.1), a, depth + 1, width * 0.66, id + '.' + i);
+      }
+    }
+
+    const trunk = 22 + 66 * g;
+    branch(132, 252, trunk, -Math.PI / 2 + 0.05, 0, 3 + 9 * g, 't');
+    const mound = isNight(t) ? '#1d2a2a' : '#6e8b4e';
+    return `<g class="tree"><ellipse cx="132" cy="250" rx="${18 + 22 * g}" ry="7" fill="${mound}"/>${wood}${leaves}${flowers}</g>`;
+  }
+
   // ---------- Room ----------
-  function room({ home, buddySvg, time = timeOfDay() }) {
+  function room({ home, buddySvg, time = timeOfDay(), growth = null, quiet = 0 }) {
     const [top, bottom] = SKY[time];
     const n = isNight(time);
     const view = home === 'osaka' ? osaka(time) : tokyo(time);
@@ -140,7 +191,7 @@ window.MADO_ART = (() => {
       </defs>
       <rect width="400" height="284" fill="${wall}"/>
       <!-- the view -->
-      <g clip-path="url(#pane)"><rect x="44" y="34" width="312" height="212" fill="url(#sky)"/>${skyBits(time)}${view}</g>
+      <g clip-path="url(#pane)"><rect x="44" y="34" width="312" height="212" fill="url(#sky)"/>${skyBits(time)}${view}${growth === null ? '' : tree(growth, quiet, time)}</g>
       <!-- glass sheen -->
       <path d="M60 40 L110 40 L60 120 Z" fill="#fff" opacity=".08"/>
       <!-- frame and mullions -->
