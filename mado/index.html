@@ -54,6 +54,13 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 #bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
 #bubble small{display:block;font:500 13px system-ui,sans-serif;color:#8d8272;margin-top:2px}
 #bubble[hidden]{display:none}
+/* Numbers and places are drawn by code on the card. */
+.count{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:2px;width:86%;font-size:min(6vw,26px);line-height:1;place-items:center}
+.count img{width:100%;aspect-ratio:1;object-fit:contain}
+.posSvg{width:92%;height:92%}
+.posApple{width:28px;height:28px;font-size:22px;line-height:28px;text-align:center}
+.posApple img{width:28px;height:28px;object-fit:contain}
+
 /* The syllable being spoken lights up, then goes back to ink. */
 .mora{display:inline-block;transition:color .12s,transform .12s}
 .mora.lit{color:var(--red);transform:translateY(-2px)}
@@ -236,7 +243,8 @@ const knownWell = () => ALL.filter(w => (state.words[w.kana]?.box || 0) >= 3).le
 function form(w) {
   const o = state.home === 'osaka' && w.osaka;
   // say: what the voice reads (hidden kanji when there is one, so the pitch accent is right).
-  return { key: w.kana, pic: w.pic, file: fileOf(w), kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji, say: o ? (o.say || o.kana) : (w.say || w.kana) };
+  return { key: w.kana, pic: w.pic, file: fileOf(w), kind: w.kind || 'art', n: w.n, rel: w.rel,
+    kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji, say: o ? (o.say || o.kana) : (w.say || w.kana) };
 }
 const met = () => ALL.filter(w => state.words[w.kana]);
 const notMet = () => ALL.filter(w => !state.words[w.kana]);
@@ -429,6 +437,7 @@ function showSettings(firstTime = false) {
       <button class="card toggle" id="test">こんにちは ▶</button>
       ${firstTime ? '' : '<button class="card toggle" id="reset">リセット</button>'}
     </div>
+    <p class="label"><a href="listen.html" style="color:inherit">Listen check: hear every word ▶</a></p>
     <p class="label" id="voiceNote" hidden>No Japanese voice on this phone. On Android: Settings → Text-to-speech → Google → install Japanese.</p>
     ${firstTime ? `<button class="card go" id="go" ${state.buddy && state.home ? '' : 'disabled style="opacity:.4"'}>▶</button>` : ''}`;
   $('desk').onclick = e => {
@@ -490,10 +499,30 @@ function choose(session) {
   return { w: pool[Math.floor(Math.random() * Math.min(3, pool.length))], kind: 'ask' };
 }
 
+// What goes on a card, by kind of word.
+const apple = () => themed ? `<img src="${T}word/ringo.png" alt="">` : '🍎';
+function cardFace(f) {
+  if (f.kind === 'count') {
+    // That many apples in a small grid (numbers need no art of their own).
+    const cols = f.n <= 4 ? 2 : f.n <= 9 ? 3 : 4;
+    return `<div class="count" style="--cols:${cols}">${apple().repeat(f.n)}</div>`;
+  }
+  if (f.kind === 'pos') {
+    // An apple on / under / in / beside a wooden box, in a 100 × 100 square. Box: x 22–68, y 40–70.
+    const at = { on: [45, 22], under: [45, 88], in: [45, 50], beside: [84, 55] }[f.rel];
+    const a = `<foreignObject x="${at[0] - 14}" y="${at[1] - 14}" width="28" height="28"><div class="posApple">${apple()}</div></foreignObject>`;
+    const box = `<rect x="22" y="40" width="46" height="30" rx="3" fill="#c08a5c" stroke="#7c5233" stroke-width="2"/>
+      <path d="M22 50 H68 M22 60 H68" stroke="#a8754a" stroke-width="1.2"/>`;
+    // "in": apple first, then the lower front of the box over it, so it sits inside.
+    const front = f.rel === 'in' ? `<rect x="22" y="56" width="46" height="14" rx="2" fill="#a8754a" stroke="#7c5233" stroke-width="2"/>` : '';
+    return `<svg viewBox="0 0 100 100" class="posSvg">${box}${a}${front}</svg>`;
+  }
+  // No painted picture yet for this word → show its emoji instead.
+  return themed ? `<img src="${T}word/${f.file}.png" alt="" data-alt="${f.pic}" onerror="this.replaceWith(this.dataset.alt)">` : f.pic;
+}
 function cards(list, cls = '') {
   $('desk').innerHTML = `<div class="row" style="min-height:100%;align-content:center">${list.map((f, i) =>
-    `<button class="card pic enter ${cls}" data-k="${f.key}" style="animation-delay:${i * 60}ms">${themed
-      ? `<img src="${T}word/${f.file}.png" alt="" onerror="this.replaceWith(${JSON.stringify(f.pic)})">` : f.pic}</button>`).join('')}</div>`;
+    `<button class="card pic enter ${cls}" data-k="${f.key}" style="animation-delay:${i * 60}ms">${cardFace(f)}</button>`).join('')}</div>`;
 }
 function tapCard(my) {
   return new Promise(resolve => {
@@ -531,8 +560,14 @@ async function flow() {
     // Ask. More pictures when things go well and the word is familiar.
     const a = accuracy();
     const n = st.box < 1 || a < 0.7 ? 2 : a >= 0.9 && st.box >= 3 ? 4 : 3;
-    const others = shuffle(met().filter(w => w.kana !== f.key && w.pic !== f.pic)).slice(0, n - 1).map(form);
-    if (!others.length) { session.turn++; session.sinceNew++; continue; } // need at least two words to ask
+    // Wrong options are the same kind of word (numbers with numbers, places with places, pictures with pictures).
+    // Words already met come first; if there aren't enough yet, other words of that kind fill in
+    // (they're only pictures, so it's fine to see one before learning its name).
+    const sameKind = w => (w.kind || 'art') === f.kind && w.kana !== f.key && w.pic !== f.pic;
+    const metOthers = shuffle(met().filter(sameKind));
+    const fill = shuffle(ALL.filter(w => sameKind(w) && !metOthers.includes(w)));
+    const others = [...metOthers, ...fill].slice(0, n - 1).map(form);
+    if (!others.length) { session.turn++; session.sinceNew++; await wait(0); continue; } // nothing to compare with
     cards(shuffle([f, ...others])); bubble(f, true); sayWord(f);
     const asked = performance.now();
     const picked = await tapCard(my);

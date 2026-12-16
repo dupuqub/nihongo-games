@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mado · listen check</title>
+<style>
+:root{--ink:#1d1a16;--soft:#6d655a;--paper:#fbf7ef;--line:#e6ddcd;--red:#d6382d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:20px max(5vw,16px) 120px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:28px;margin:0 0 4px}
+p{color:var(--soft);margin:0 0 16px}
+h2{font-size:15px;text-transform:none;color:var(--soft);margin:24px 0 6px}
+.w{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.w .k{font-size:22px;font-weight:600}
+.w .r{color:var(--soft);font-size:13px}
+button{font:inherit;min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;padding:0 10px}
+button.flag[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+#out{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom))}
+#out textarea{width:100%;height:64px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Listen check</h1>
+  <p>Tap ▶ to hear each word with your phone's voice. If it sounds wrong (wrong word, wrong reading, strange), tap ✗.
+     The flagged words appear at the bottom: send them to Margot.</p>
+  <div id="list"></div>
+</main>
+<div id="out"><textarea id="flags" readonly placeholder="Flagged words show up here."></textarea></div>
+
+<script src="../shared/sound.js"></script>
+<script src="words.js"></script>
+<script>
+{
+const KEY = 'mado-listen-flags';
+let flags = {};
+try { flags = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(flags)); } catch {} };
+
+// One row per word form (Tokyo, and Osaka when different). The voice gets the same text the game sends.
+const rows = [];
+for (const t of window.MADO_THEMES) for (const w of t.words) {
+  rows.push({ theme: t.id, id: w.kana, kana: w.kana, romaji: w.romaji, say: w.say || w.kana });
+  if (w.osaka) rows.push({ theme: t.id, id: w.kana + '/osaka', kana: w.osaka.kana, romaji: w.osaka.romaji + ' (Osaka)', say: w.osaka.kana });
+}
+
+function render() {
+  let html = '', last = '';
+  rows.forEach((r, i) => {
+    if (r.theme !== last) { html += `<h2>${r.theme}</h2>`; last = r.theme; }
+    html += `<div class="w"><span>${i + 1}</span><div><div class="k">${r.kana}</div><div class="r">${r.romaji}${r.say !== r.kana ? ' · voice reads ' + r.say : ''}</div></div>
+      <button data-play="${i}" aria-label="play">▶</button><button class="flag" data-flag="${i}" aria-pressed="${!!flags[r.id]}" aria-label="sounds wrong">✗</button></div>`;
+  });
+  document.getElementById('list').innerHTML = html;
+  document.getElementById('flags').value = rows.filter(r => flags[r.id]).map(r => `${r.kana} (${r.romaji})${r.say !== r.kana ? ' voice: ' + r.say : ''}`).join('\n');
+}
+document.getElementById('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.play) Sound.say(rows[b.dataset.play].say);
+  if (b.dataset.flag) { const r = rows[b.dataset.flag]; flags[r.id] ? delete flags[r.id] : flags[r.id] = true; save(); render(); }
+});
+render();
+}
+</script>
+</body>
+</html>

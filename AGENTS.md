@@ -74,6 +74,10 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   2. next: break a known word into tiles (り・ん・ご) and tap them in order.
   3. then: "which word starts with り?"
   4. then: read a kana word with no voice, pick the picture. Kana exercises appear rarely at first, more as words settle; per-kana memory.
+- **Words (M1, ~130)** live in `mado/words.js` as themed clusters in teaching order (see the header comment for fields).
+  Kinds: `art` (picture), `count` (code draws n apples), `pos` (code places an apple on/under/in/beside a box).
+  Wrong options are always the same kind. Words without a painted picture fall back to their emoji.
+  `mado/listen.html` = listen check: play every word with the phone voice and flag wrong ones. Plan: ~1000 words in milestones M1–M4.
 - Ideas: things you learned appearing in the window (a cat on the roof after ねこ), seasons, real illustrations.
 
 ## Heat map rules (decided with the user — keep them)
