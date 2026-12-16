@@ -290,7 +290,7 @@ function nextQuestion() {
 // the longer you hold, the darker it gets (full strength after HINT_CHARGE_MS).
 // When you let go it stays a moment, then fades back out. Any hint counts as help.
 const GUIDE_ALPHA = 0.14;      // how faint the always-on guide is
-const HINT_MIN_ALPHA = 0.12;   // a quick tap
+const HINT_MIN_ALPHA = 0.10;   // a quick tap
 const HINT_CHARGE_MS = 1500;   // hold this long for full darkness
 let hintStart = 0, hintFrame = 0, hintAlpha = 0, hintFadeTimer = 0;
 
@@ -323,12 +323,16 @@ function hintUp() {
   if (!hintFrame) return;
   cancelAnimationFrame(hintFrame);
   hintFrame = 0;
-  // Stronger hints stay visible a bit longer before fading.
+  // A quick tap is just a flash: it fades right away, fast.
+  // A real hold stays visible a bit longer before fading, the stronger the longer.
+  const quickTap = hintAlpha < 0.3;
+  const wait = quickTap ? 0 : 700 * hintAlpha;
+  const fade = quickTap ? 150 : 300;
   hintFadeTimer = setTimeout(() => {
     if (!writer) return;
     if (wantsGuide(current.q.k)) setOutline(GUIDE_ALPHA);
-    else writer.hideOutline({ duration: 300 });
-  }, 300 + 700 * hintAlpha);
+    else writer.hideOutline({ duration: fade });
+  }, wait);
 }
 
 // Show me: stop the quiz and animate the strokes in order. Counts as a miss.
