@@ -101,6 +101,7 @@
 
 </main>
 
+<script src="../shared/sound.js"></script>
 <script src="data.js"></script>
 <script>
 {
@@ -260,6 +261,9 @@ function answer(btn) {
   };
   save();
 
+  // Sound: a soft chime, then the voice says the reading.
+  ok ? Sound.fx.right() : Sound.fx.soft();
+  Sound.say(q.reading);
   round.results.push({ q, ok, wasWrongBefore });
   round.i++;
   setTimeout(nextQuestion, ok ? 1100 : 2200);

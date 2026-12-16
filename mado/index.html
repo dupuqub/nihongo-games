@@ -96,6 +96,7 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
   <div id="overlay" hidden></div>
 </div>
 
+<script src="../shared/sound.js"></script>
 <script src="words.js"></script>
 <script src="art.js"></script>
 <script>
@@ -128,21 +129,8 @@ function form(w) {
 }
 
 // ================= VOICE =================
-// Uses the phone's own Japanese voice (Web Speech). If there's none, the bubble still shows the word.
-let jaVoice = null;
-function pickVoice() { jaVoice = speechSynthesis?.getVoices().find(v => v.lang?.toLowerCase().startsWith('ja')) || null; }
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text) {
-  return new Promise(done => {
-    if (!('speechSynthesis' in window)) return setTimeout(done, 900);
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace('？', ''));
-    u.lang = 'ja-JP'; if (jaVoice) u.voice = jaVoice; u.rate = 0.85; u.pitch = 1.15;
-    const fallback = setTimeout(done, 2500);
-    u.onend = () => { clearTimeout(fallback); done(); };
-    speechSynthesis.speak(u);
-  });
-}
+// The phone's Japanese voice, shared with the other games (../shared/sound.js).
+const say = text => Sound.say(text);
 
 // ================= DRAWING =================
 let happy = false;
@@ -228,14 +216,19 @@ function showSettings(firstTime = false) {
     <div class="row">${homes.map(([id, name]) => `<button class="card home" data-home="${id}" aria-pressed="${state.home === id}" style="${state.home === id ? 'box-shadow:0 0 0 4px var(--red),0 8px 14px #0004' : ''}">${room({ home: id, buddySvg: '' })}<span style="font-size:14px">${name}</span></button>`).join('')}</div>
     <div class="row" style="margin-top:16px">
       <button class="card toggle" id="romaji" aria-pressed="${state.romaji}">romaji</button>
+      <button class="card toggle" id="sound" aria-pressed="${Sound.on}">${Sound.on ? '🔊' : '🔇'}</button>
+      <button class="card toggle" id="test">こんにちは ▶</button>
       ${firstTime ? '' : '<button class="card toggle" id="reset">リセット</button>'}
     </div>
+    <p class="label" id="voiceNote" hidden>No Japanese voice on this phone. On Android: Settings → Text-to-speech → Google → install Japanese.</p>
     ${firstTime ? `<button class="card go" id="go" ${state.buddy && state.home ? '' : 'disabled style="opacity:.4"'}>▶</button>` : ''}`;
   $('desk').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.buddy) { state.buddy = b.dataset.buddy; save(); showSettings(firstTime); say(BUDDIES[state.buddy].label); }
     else if (b.dataset.home) { state.home = b.dataset.home; save(); showSettings(firstTime); }
     else if (b.id === 'romaji') { state.romaji = !state.romaji; save(); showSettings(firstTime); }
+    else if (b.id === 'sound') { Sound.setOn(!Sound.on); showSettings(firstTime); }
+    else if (b.id === 'test') { say('こんにちは'); setTimeout(() => { if ($('voiceNote')) $('voiceNote').hidden = Sound.hasJapaneseVoice(); }, 400); }
     else if (b.id === 'reset') {
       if (b.dataset.armed) { Object.assign(state, structuredClone(DEFAULTS)); save(); showSettings(true); }
       else { b.dataset.armed = 1; b.textContent = 'リセット？ ✓'; }
@@ -285,12 +278,12 @@ async function runLesson(i) {
     const stats = state.words[f.key] || { right: 0, wrong: 0 };
     stats.lastSeen = Date.now();
     if (picked.dataset.k === f.key) {
-      picked.classList.add('right'); stats.right++; cheer();
+      picked.classList.add('right'); stats.right++; cheer(); Sound.fx.right();
       if (--need[f.key] > 0) queue.splice(Math.min(queue.length, 2 + Math.floor(Math.random() * 3)), 0, f);
       await wait(800);
     } else {
       stats.wrong++;
-      picked.classList.add('wrong');
+      picked.classList.add('wrong'); Sound.fx.soft();
       document.querySelector(`.pic[data-k="${f.key}"]`)?.classList.add('glow');
       bubble(f); await say(f.kana); await wait(700);
       need[f.key] = 2;
@@ -309,12 +302,14 @@ function finishLesson(lesson) {
   save();
   const after = stage();
   petals();
+  Sound.fx.done();
   bubble(null);
   if (after > before) {
     // Growing up: show the buddy big, then back to the room.
     $('overlay').innerHTML = `<svg viewBox="-60 -95 120 110">${BUDDIES[state.buddy].draw(after, true)}</svg>`;
     $('overlay').hidden = false;
-    say(BUDDIES[state.buddy].label);
+    setTimeout(Sound.fx.grow, 500);
+    setTimeout(() => say(BUDDIES[state.buddy].label), 1500);
     $('overlay').onclick = () => { $('overlay').hidden = true; showHome(); };
   } else {
     const my = token;

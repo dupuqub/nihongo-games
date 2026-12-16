@@ -112,6 +112,7 @@
 
 </main>
 
+<script src="../shared/sound.js"></script>
 <script src="../kanji/data.js"></script>
 <script src="strokes.js"></script>
 <script src="vendor/hanzi-writer.min.js"></script>
@@ -389,6 +390,8 @@ function finish(ok, mistakes) {
     lastSeen: Date.now(),
   };
   save();
+  ok ? Sound.fx.right() : Sound.fx.soft();
+  Sound.say(q.reading);
   round.results.push({ q, ok, wasWrongBefore });
   round.i++;
   setActions(true);
