@@ -48,32 +48,46 @@ window.Sound = (() => {
     });
   }
 
-  // A few soft notes, one after another.
-  function notes(freqs, { type = 'triangle', dur = 0.18, gap = 0.09, vol = 0.15 } = {}) {
+  // Soft, cozy notes: sine tones through a low-pass filter, gentle attack, quiet.
+  // Every call varies a little (pitch, loudness, timing) so repeats never sound identical.
+  const jitter = (x, amount) => x * (1 + (Math.random() - 0.5) * 2 * amount);
+  function notes(freqs, { dur = 0.35, gap = 0.12, vol = 0.05 } = {}) {
     if (!on || volume === 0) return;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      const t0 = ctx.currentTime + 0.01;
-      freqs.forEach((f, i) => {
-        const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + i * gap;
-        o.type = type; o.frequency.value = f;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass'; filter.frequency.value = jitter(1400, 0.15); // takes the edge off
+      filter.connect(ctx.destination);
+      let t = ctx.currentTime + 0.01;
+      freqs.forEach(f => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f;
+        o.detune.value = (Math.random() - 0.5) * 24;          // ±12 cents
+        const v = jitter(vol, 0.25) * volume, d = jitter(dur, 0.15);
         g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(vol * volume, t + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(g).connect(ctx.destination);
-        o.start(t); o.stop(t + dur + 0.05);
+        g.gain.linearRampToValueAtTime(v, t + 0.03);           // soft start, no click
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g).connect(filter);
+        o.start(t); o.stop(t + d + 0.05);
+        t += jitter(gap, 0.2);
       });
     } catch {}
   }
 
+  // Notes from a pentatonic scale, so any random pick sounds pleasant.
+  const SCALE = [392, 440, 523, 587, 659, 784]; // G A C D E G
+  const pick = () => SCALE[Math.floor(Math.random() * SCALE.length)];
   const fx = {
-    tap:   () => notes([880], { dur: 0.07, vol: 0.06 }),
-    right: () => notes([784, 1175], { dur: 0.22 }),            // bright two-note "pin-pon"
-    soft:  () => notes([392, 330], { dur: 0.22, vol: 0.09, type: 'sine' }), // gentle, not a buzzer
-    done:  () => notes([523, 659, 784, 1046], { gap: 0.11, dur: 0.3 }),
-    grow:  () => notes([392, 523, 659, 784, 1046, 1318], { gap: 0.13, dur: 0.4, vol: 0.13 }),
+    tap:   () => notes([pick() * 1.5], { dur: 0.12, vol: 0.02 }),
+    // Right: one soft note, sometimes a second just above it.
+    right: () => { const a = pick(); notes(Math.random() < 0.5 ? [a] : [a, a * 1.25], { vol: 0.045 }); },
+    // Not quite: a low, quiet note. Not a buzzer.
+    soft:  () => notes([SCALE[Math.floor(Math.random() * 2)] / 2], { dur: 0.4, vol: 0.035 }),
+    done:  () => notes([523, 587, 659, 784].map(f => f * (Math.random() < 0.5 ? 1 : 0.75)), { gap: 0.16, vol: 0.04 }),
+    grow:  () => notes(shuffleCopy(SCALE).slice(0, 4).sort((a, b) => a - b), { gap: 0.2, dur: 0.6, vol: 0.04 }),
   };
-
+  function shuffleCopy(a) { return [...a].sort(() => Math.random() - 0.5); }
 
   // ---------- The little speaker button (put one in each page's header) ----------
   // Quick tap: mute / unmute. Press and hold: a volume slider opens below it.
