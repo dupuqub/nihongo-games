@@ -69,6 +69,11 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   only if it was due and not slow. A miss drops it 2 boxes, never to zero, and brings it back soon. Never says "wrong".
 - The 📓 notebook shows soft notes (tree, words met, pace, words met in silence, words ready, slow ones). No scores.
 - Saved under `mado-v2` (first version's `mado-v1` is migrated on load).
+- **Hiragana as seasoning** (plan, step by step, mixed into the same flow, never as lessons):
+  1. done: the bubble lights each syllable (mora) in time with the voice (`lightSyllables`, ~180 ms per mora; small ゃゅょ join the kana before them).
+  2. next: break a known word into tiles (り・ん・ご) and tap them in order.
+  3. then: "which word starts with り?"
+  4. then: read a kana word with no voice, pick the picture. Kana exercises appear rarely at first, more as words settle; per-kana memory.
 - Ideas: things you learned appearing in the window (a cat on the roof after ねこ), seasons, real illustrations.
 
 ## Heat map rules (decided with the user — keep them)

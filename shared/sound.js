@@ -32,9 +32,10 @@ window.Sound = (() => {
   addEventListener('pointerdown', unlock, { once: true, capture: true });
 
   // Say a Japanese word. Resolves when done (or after a safe timeout).
-  function say(text, { rate = 0.85, pitch = 1.1 } = {}) {
+  // onStart is called when the voice actually starts (used to light syllables in time).
+  function say(text, { rate = 0.85, pitch = 1.1, onStart } = {}) {
     return new Promise(done => {
-      if (!on || volume === 0 || !synth || !text) return setTimeout(done, 500);
+      if (!on || volume === 0 || !synth || !text) { onStart?.(); return setTimeout(done, 500); }
       // Chrome on Android drops speech sent right after cancel(), so wait a moment.
       if (synth.speaking || synth.pending) synth.cancel();
       synth.resume();
@@ -44,6 +45,7 @@ window.Sound = (() => {
       u.rate = rate; u.pitch = pitch; u.volume = volume;
       const fallback = setTimeout(done, 1200 + text.length * 250);
       u.onend = u.onerror = () => { clearTimeout(fallback); done(); };
+      u.onstart = () => onStart?.();
       setTimeout(() => synth.speak(u), 60);
     });
   }
