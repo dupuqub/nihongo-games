@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kana trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#16130f);--ink:light-dark(#1d1a16,#f3ede2);--soft:light-dark(#6d655a,#a99f90);--card:light-dark(#fff,#221e18);--line:light-dark(#e6ddcd,#3a332a);--red:#d6382d;--green:#2f8f5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px max(5vw,16px)}
+a{color:inherit}
+header{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:700 24px/1.1 "Zen Maru Gothic",sans-serif;margin:0}
+.modes{display:flex;gap:6px}
+.modes button{font:600 14px Inter,sans-serif;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{width:100%;max-width:560px;margin-top:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px 24px;text-align:center}
+.kana{font:700 clamp(96px,28vw,160px)/1 "Zen Maru Gothic",serif;margin:8px 0 20px}
+.memo{min-height:24px;color:var(--soft);font-size:15px}
+form{display:flex;gap:8px;margin-top:20px}
+input{flex:1;font:600 20px Inter,sans-serif;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
+input:focus{outline:none;border-color:var(--ink)}
+form button{font:600 16px Inter,sans-serif;padding:0 20px;border:0;border-radius:14px;background:var(--red);color:#fff;cursor:pointer;min-height:48px}
+.result{margin-top:18px;min-height:52px;font-size:17px}
+.right{color:var(--green);font-weight:600}
+.wrong{color:var(--red);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.stats b{display:block;font-size:22px}
+.stats span{color:var(--soft);font-size:13px}
+h2{font:700 18px "Zen Maru Gothic",sans-serif;margin:28px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.cell{border-radius:10px;padding:6px 0;text-align:center;font:700 22px "Zen Maru Gothic",sans-serif;background:var(--card);border:1px solid var(--line)}
+.cell small{display:block;font:400 11px Inter,sans-serif;color:var(--soft)}
+.cell.new{opacity:.45}
+.cell.weak{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--card))}
+.cell.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--card))}
+footer{margin-top:24px;color:var(--soft);font-size:13px;text-align:center}
+footer button{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;font:inherit;padding:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="../">Nihongo games</a> / Kana</h1>
+  <div class="modes" id="modes">
+    <button data-mode="katakana" aria-pressed="true">カタカナ</button>
+    <button data-mode="hiragana" aria-pressed="false">ひらがな</button>
+    <button data-mode="both" aria-pressed="false">Both</button>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="memo" id="memo"></div>
+    <div class="kana" id="kana">ア</div>
+    <form id="form" autocomplete="off">
+      <input id="answer" placeholder="romaji" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button>Check</button>
+    </form>
+    <div class="result" id="result"></div>
+  </div>
+
+  <div class="stats">
+    <div><b id="sSeen">0</b><span>seen</span></div>
+    <div><b id="sWeak">0</b><span>weak</span></div>
+    <div><b id="sToday">0</b><span>answered today</span></div>
+  </div>
+
+  <h2>Your map</h2>
+  <div class="grid" id="grid"></div>
+
+  <footer>Progress lives in this browser only. <button id="reset">Reset progress</button></footer>
+</main>
+
+<script>
+{
+// ---------- Data ----------
+// Each entry: [romaji, hiragana, katakana]. Basic 46 kana.
+const KANA = [
+  ['a','あ','ア'],['i','い','イ'],['u','う','ウ'],['e','え','エ'],['o','お','オ'],
+  ['ka','か','カ'],['ki','き','キ'],['ku','く','ク'],['ke','け','ケ'],['ko','こ','コ'],
+  ['sa','さ','サ'],['shi','し','シ'],['su','す','ス'],['se','せ','セ'],['so','そ','ソ'],
+  ['ta','た','タ'],['chi','ち','チ'],['tsu','つ','ツ'],['te','て','テ'],['to','と','ト'],
+  ['na','な','ナ'],['ni','に','ニ'],['nu','ぬ','ヌ'],['ne','ね','ネ'],['no','の','ノ'],
+  ['ha','は','ハ'],['hi','ひ','ヒ'],['fu','ふ','フ'],['he','へ','ヘ'],['ho','ほ','ホ'],
+  ['ma','ま','マ'],['mi','み','ミ'],['mu','む','ム'],['me','め','メ'],['mo','も','モ'],
+  ['ya','や','ヤ'],['yu','ゆ','ユ'],['yo','よ','ヨ'],
+  ['ra','ら','ラ'],['ri','り','リ'],['ru','る','ル'],['re','れ','レ'],['ro','ろ','ロ'],
+  ['wa','わ','ワ'],['wo','を','ヲ'],['n','ん','ン'],
+];
+// Accepted alternative spellings.
+const ALIASES = { si:'shi', ti:'chi', tu:'tsu', hu:'fu', o:'o', nn:'n' };
+
+// Spaced repetition: box 0..5. Right answer moves up a box, wrong drops to 0.
+// A card is "due" once this much time has passed since you last saw it.
+const BOX_WAIT_MIN = [0, 2, 10, 60 * 24, 60 * 24 * 3, 60 * 24 * 7];
+
+// ---------- Storage ----------
+const KEY = 'kana-trainer-v1';
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || { cards: {}, mode: 'katakana', log: {} }; }
+  catch { return { cards: {}, mode: 'katakana', log: {} }; }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+const state = load();
+
+// One card per character, keyed by the character itself, e.g. "ア".
+// { box, right, wrong, streakWrong, lastResult: 'right'|'wrong', lastSeen: ms }
+function card(ch) { return state.cards[ch] || { box: 0, right: 0, wrong: 0, streakWrong: 0, lastResult: null, lastSeen: 0 }; }
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+
+function ago(ms) {
+  const min = Math.round((Date.now() - ms) / 60000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+
+function pool() {
+  const col = { hiragana: [1], katakana: [2], both: [1, 2] }[state.mode];
+  return KANA.flatMap(row => col.map(c => ({ ch: row[c], romaji: row[0] })));
+}
+
+// Pick the next character: due cards first (weakest first), then new ones, then anything.
+let current = null;
+function pickNext() {
+  const now = Date.now();
+  const items = pool().filter(it => !current || it.ch !== current.ch);
+  const scored = items.map(it => {
+    const c = card(it.ch);
+    const isNew = !c.lastSeen;
+    const due = !isNew && now - c.lastSeen >= BOX_WAIT_MIN[c.box] * 60000;
+    // Lower score = asked sooner.
+    let score = Math.random();
+    if (due) score -= 10 + (5 - c.box);      // due & weak first
+    else if (isNew) score -= 5;              // then something new
+    if (c.lastResult === 'wrong') score -= 3; // missed ones come back quickly
+    return { it, score };
+  });
+  scored.sort((a, b) => a.score - b.score);
+  return scored[0].it;
+}
+
+// What to tell you before you answer.
+function memoFor(ch) {
+  const c = card(ch);
+  if (!c.lastSeen) return 'New one.';
+  const when = ago(c.lastSeen);
+  if (c.lastResult === 'wrong') return `You missed this ${when}.`;
+  return `Last seen ${when} — you got it right.`;
+}
+
+// ---------- Game ----------
+function show() {
+  current = pickNext();
+  $('kana').textContent = current.ch;
+  $('memo').textContent = memoFor(current.ch);
+  $('answer').value = '';
+  $('answer').focus();
+}
+
+function check(e) {
+  e.preventDefault();
+  let guess = $('answer').value.trim().toLowerCase();
+  if (!guess) return;
+  guess = ALIASES[guess] || guess;
+
+  const before = card(current.ch);
+  const ok = guess === current.romaji;
+  const c = { ...before };
+  c.lastSeen = Date.now();
+  if (ok) { c.right++; c.box = Math.min(5, c.box + 1); c.streakWrong = 0; }
+  else    { c.wrong++; c.box = 0; c.streakWrong++; }
+  c.lastResult = ok ? 'right' : 'wrong';
+  state.cards[current.ch] = c;
+  state.log[todayKey()] = (state.log[todayKey()] || 0) + 1;
+  save();
+
+  // The message that compares with last time.
+  let msg;
+  if (ok && before.lastResult === 'wrong') msg = `<span class="right">Right!</span> You got this one wrong last time — now you have it.`;
+  else if (ok) msg = `<span class="right">Right.</span> ${current.ch} = ${current.romaji}`;
+  else if (c.streakWrong >= 2) msg = `<span class="wrong">Wrong again</span> (${c.streakWrong} in a row). ${current.ch} is <b>${current.romaji}</b>. It'll come back soon.`;
+  else msg = `<span class="wrong">Not quite.</span> ${current.ch} is <b>${current.romaji}</b>.`;
+  $('result').innerHTML = msg;
+
+  render();
+  show();
+}
+
+function render() {
+  const items = pool();
+  let seen = 0, weak = 0;
+  $('grid').innerHTML = items.map(it => {
+    const c = card(it.ch);
+    if (c.lastSeen) seen++;
+    const isWeak = c.lastSeen && (c.lastResult === 'wrong' || c.box < 2);
+    if (isWeak) weak++;
+    const cls = !c.lastSeen ? 'new' : isWeak ? 'weak' : 'ok';
+    return `<div class="cell ${cls}" title="${it.romaji}">${it.ch}<small>${c.lastSeen ? it.romaji : '·'}</small></div>`;
+  }).join('');
+  $('sSeen').textContent = `${seen}/${items.length}`;
+  $('sWeak').textContent = weak;
+  $('sToday').textContent = state.log[todayKey()] || 0;
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
+}
+
+$('form').addEventListener('submit', check);
+$('modes').addEventListener('click', e => {
+  const mode = e.target.closest('button')?.dataset.mode;
+  if (!mode) return;
+  state.mode = mode; save(); current = null; $('result').textContent = ''; render(); show();
+});
+$('reset').addEventListener('click', () => {
+  if ($('reset').dataset.armed) {
+    state.cards = {}; state.log = {}; save(); render(); show();
+    $('reset').textContent = 'Reset progress'; delete $('reset').dataset.armed;
+  } else {
+    $('reset').textContent = 'Tap again to erase everything'; $('reset').dataset.armed = 1;
+  }
+});
+
+render();
+show();
+}
+</script>
+</body>
+</html>
