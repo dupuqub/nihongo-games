@@ -266,7 +266,7 @@ function answer(btn) {
 
   // Sound: a soft chime, then the voice says the reading.
   ok ? Sound.fx.right() : Sound.fx.soft();
-  Sound.say(q.reading);
+  Sound.say(spoken(q));
   round.results.push({ q, ok, wasWrongBefore });
   round.i++;
   setTimeout(nextQuestion, ok ? 1100 : 2200);
@@ -278,6 +278,13 @@ document.addEventListener('keydown', e => {
   const b = $('options').children[Number(e.key) - 1];
   if (b) answer(b);
 });
+
+// What the voice says for a kanji: the example word if the meaning has one in brackets
+// (食 → 食べる), so it's a real word with its real accent; otherwise the reading.
+function spoken(q) {
+  const m = q.meaning.match(/\(([^)]+)\)/);
+  return m && m[1].includes(q.k) ? m[1] : q.reading;
+}
 
 // ================= END =================
 // Heat 0..1 for the map: half accuracy, half spaced-repetition box.

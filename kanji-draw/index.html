@@ -394,10 +394,17 @@ function finish(ok, mistakes) {
   };
   save();
   ok ? Sound.fx.right() : Sound.fx.soft();
-  Sound.say(q.reading);
+  Sound.say(spoken(q));
   round.results.push({ q, ok, wasWrongBefore });
   round.i++;
   setActions(true);
+}
+
+// What the voice says for a kanji: the example word if the meaning has one in brackets
+// (食 → 食べる), so it's a real word with its real accent; otherwise the reading.
+function spoken(q) {
+  const m = q.meaning.match(/\(([^)]+)\)/);
+  return m && m[1].includes(q.k) ? m[1] : q.reading;
 }
 
 // ================= END =================

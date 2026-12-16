@@ -178,7 +178,8 @@ const knownWell = () => ALL.filter(w => (state.words[w.kana]?.box || 0) >= 3).le
 // ================= WORDS =================
 function form(w) {
   const o = state.home === 'osaka' && w.osaka;
-  return { key: w.kana, pic: w.pic, kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji };
+  // say: what the voice reads (hidden kanji when there is one, so the pitch accent is right).
+  return { key: w.kana, pic: w.pic, kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji, say: o ? (o.say || o.kana) : (w.say || w.kana) };
 }
 const met = () => ALL.filter(w => state.words[w.kana]);
 const notMet = () => ALL.filter(w => !state.words[w.kana]);
@@ -253,7 +254,7 @@ function placeBubble() {
   $('bubble').style.top = (r.top - app.top - 10) + 'px';
 }
 addEventListener('resize', placeBubble);
-$('bubble').addEventListener('click', () => bubbleWord && say(bubbleWord.kana));
+$('bubble').addEventListener('click', () => bubbleWord && say(bubbleWord.say || bubbleWord.kana));
 function cheer() { happy = true; updateBuddy(); setTimeout(() => { happy = false; updateBuddy(); }, 900); }
 function petals(n = 26) {
   for (let i = 0; i < n; i++) {
@@ -397,7 +398,7 @@ function tapCard(my) {
 
 // Show one thing and say it: how new words are met.
 async function listen(f, alive) {
-  cards([f], 'glow'); bubble(f); await say(f.kana); if (!alive()) return; await wait(500);
+  cards([f], 'glow'); bubble(f); await say(f.say); if (!alive()) return; await wait(500);
 }
 
 async function flow() {
@@ -427,7 +428,7 @@ async function flow() {
     const n = st.box < 1 || a < 0.7 ? 2 : a >= 0.9 && st.box >= 3 ? 4 : 3;
     const others = shuffle(met().filter(w => w.kana !== f.key && w.pic !== f.pic)).slice(0, n - 1).map(form);
     if (!others.length) { session.turn++; session.sinceNew++; continue; } // need at least two words to ask
-    cards(shuffle([f, ...others])); bubble(f, true); say(f.kana);
+    cards(shuffle([f, ...others])); bubble(f, true); say(f.say);
     const asked = performance.now();
     const picked = await tapCard(my);
     if (!alive()) return;
@@ -451,7 +452,7 @@ async function flow() {
       st.box = Math.max(0, st.box - 2); // gentle: down, not back to zero
       picked.classList.add('wrong'); Sound.fx.soft();
       document.querySelector(`.pic[data-k="${f.key}"]`)?.classList.add('glow');
-      bubble(f); await say(f.kana); await wait(700);
+      bubble(f); await say(f.say); await wait(700);
       session.soon.push({ w: pick.w, at: session.turn + 2 });
     }
     st.lastOk = ok;

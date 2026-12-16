@@ -51,6 +51,7 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 
 ## Mado (窓) rules — a different style on purpose
 - No English in the game itself. Words are taught by picture + kana + the phone's Japanese voice.
+  The voice reads a hidden `say` (kanji) when a word has one, so the pitch accent is right (雨 vs 飴). Kanji games speak a whole word (食べる), not a bare reading.
 - A room with a window: the view is Tokyo (default, standard Japanese) or Osaka (Kansai words like おおきに, あかん, なんぼ).
   Words with a Kansai form have `osaka: {kana, romaji}` in words.js; progress is keyed by the Tokyo kana.
 - The window shows **Japan's time (JST)** and the **real weather** of the chosen city (Open-Meteo, free, no key, cached 20 min,
