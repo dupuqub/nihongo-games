@@ -312,7 +312,7 @@ function drawRoom() {
   const b = BUDDIES[state.buddy || 'kabutomushi'];
   const opts = { home: state.home || 'tokyo', time: previewTime || timeOfDay(), growth: growth(), quiet, weather: weatherNow() };
   $('roomBox').innerHTML = themed
-    ? themedRoom({ ...opts, T, buddy: state.buddy || 'kabutomushi', pose: pose() })
+    ? themedRoom({ ...opts, T, buddy: state.buddy || 'kabutomushi', pose: pose() }).replace('id="buddyLayer"', `id="buddyLayer" data-buddy="${state.buddy || 'kabutomushi'}"`)
     : room({ ...opts, buddySvg: b.draw(3, happy) });
   // The wall continues left and right of the window on wide screens.
   // Painted wall: the 512 px tile is 102.4 SVG units; the room SVG is 620 pt for 400 units at most, so ≈159 pt per tile.
@@ -326,7 +326,11 @@ function drawRoom() {
 function updateBuddy() {
   const g = $('buddyLayer'); if (!g) return drawRoom();
   const id = state.buddy || 'kabutomushi';
-  g.innerHTML = themed ? themedBuddy(T, id, pose()) : BUDDIES[id].draw(3, happy);
+  if (!themed) { g.innerHTML = BUDDIES[id].draw(3, happy); return; }
+  // Painted: the poses are already there; only switch which one is visible (no reload, no flicker).
+  if (g.dataset.buddy !== id) { g.innerHTML = themedBuddy(T, id, pose()); g.dataset.buddy = id; return; }
+  const now = pose();
+  for (const img of g.querySelectorAll('image[data-pose]')) img.setAttribute('visibility', img.dataset.pose === now ? 'visible' : 'hidden');
 }
 function updateTree() { const g = $('treeLayer'); if (!g) return drawRoom(); g.innerHTML = themed ? themedTree(T, growth(), quiet) : tree(growth(), quiet, previewTime || timeOfDay()); }
 
@@ -605,7 +609,11 @@ async function flow() {
 }
 
 state.lastVisit ||= 0;
-loadTheme().then(() => { showIdle(); blinkLoop(); });
+loadTheme().then(() => {
+  // Warm the browser cache with all buddy poses so the first blink doesn't flash.
+  if (themed) for (const id of ['kabutomushi', 'temari', 'hotaru']) for (const p of ['idle', 'blink', 'talk', 'happy']) new Image().src = `${T}buddy/${id}-${p}.png`;
+  showIdle(); blinkLoop();
+});
 }
 </script>
 </body>

@@ -396,13 +396,15 @@ window.MADO_ART = (() => {
     return `<image href="${T}tree/ground.png" x="${bx - gw / 2}" y="${by - gw * 110 / 480 * 0.4}" width="${gw}" height="${gw * 110 / 480}"/>${wood}${leaves}`;
   }
 
-  // A painted buddy pose. Drawn 560 × 560 canvas px (112 units), feet anchor (50, 95.3%) at canvas (1180, 1262).
+  // A painted buddy: all four poses stacked, only one visible. Switching pose just changes which one shows,
+  // so nothing reloads (replacing the image each time made it flicker).
+  // Drawn 560 × 560 canvas px (112 units), feet anchor (50, 95.3%) at canvas (1180, 1262).
+  const POSES = ['idle', 'blink', 'talk', 'happy'];
   function themedBuddy(T, id, pose) {
     const x = U(1180) - 56, y = U(1262) - 112 * 0.953125;
     const glow = id === 'hotaru' ? `<image class="pulse" href="${T}buddy/hotaru-glow.png" x="${x}" y="${y + 112 * 0.84 - 56}" width="112" height="112"/>` : '';
-    return `${glow}<image href="${T}buddy/${id}-${pose}.png" x="${x}" y="${y}" width="112" height="112"/>`;
+    return glow + POSES.map(p => `<image data-pose="${p}" href="${T}buddy/${id}-${p}.png" x="${x}" y="${y}" width="112" height="112" visibility="${p === pose ? 'visible' : 'hidden'}"/>`).join('');
   }
-
   function themedRoom({ T, home, buddy, pose = 'idle', time = timeOfDay(), growth = null, quiet = 0, weather = 'clear' }) {
     const n = isNight(time);
     const grey = !['clear', 'fog'].includes(weather);
