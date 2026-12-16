@@ -45,12 +45,12 @@ h2{font:700 18px "Zen Maru Gothic",sans-serif;margin:28px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}
 .cell{border-radius:10px;padding:4px 0;text-align:center;font:700 20px "Zen Maru Gothic",sans-serif;background:var(--card);border:1px solid var(--line)}
 .cell.new{opacity:.4}
-/* Heat map in 5 steps: l0 = weakest, l4 = strongest. */
-.cell.l0{background:#fde68a;color:#1d1a16;border-color:transparent}
-.cell.l1{background:#fbbf24;color:#1d1a16;border-color:transparent}
+/* Heat map in 5 steps: l0 = weakest/coldest (dark red) .. l4 = strongest/freshest (green). */
+.cell.l0{background:#7f1d1d;color:#fff;border-color:transparent}
+.cell.l1{background:#ef4444;color:#fff;border-color:transparent}
 .cell.l2{background:#f97316;color:#1d1a16;border-color:transparent}
-.cell.l3{background:#dc2626;color:#fff;border-color:transparent}
-.cell.l4{background:#7f1d1d;color:#fff;border-color:transparent}
+.cell.l3{background:#facc15;color:#1d1a16;border-color:transparent}
+.cell.l4{background:#22c55e;color:#1d1a16;border-color:transparent}
 .legend{display:flex;align-items:center;gap:4px;margin-top:10px;font-size:13px;color:var(--soft)}
 .legend i{width:28px;height:12px;border-radius:3px}
 .legend span{margin:0 4px}
