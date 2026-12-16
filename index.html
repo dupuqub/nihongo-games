@@ -19,11 +19,12 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding:40px max(5vw,16px)}
 main{max-width:720px;margin:0 auto;position:relative}
-h1{font:700 44px/1.05 "Zen Maru Gothic",sans-serif;margin:0 0 28px}
+h1{font:700 44px/1.05 "Zen Maru Gothic",sans-serif;margin:0 0 28px;padding-right:56px}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 a.game{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
 a.game:hover{border-color:var(--ink)}
 .glyph{font:700 56px/1 "Zen Maru Gothic",sans-serif;color:var(--red)}
+.glyph img{width:100%;max-width:220px;aspect-ratio:4/3;object-fit:contain;display:block}
 .game b{display:block;margin-top:12px;font-size:18px}
 .game span{color:var(--soft);font-size:14px}
 </style>
@@ -34,22 +35,22 @@ a.game:hover{border-color:var(--ink)}
   <div style="position:absolute;top:16px;right:0"><span data-snd></span></div>
   <div class="games">
     <a class="game" href="kana/">
-      <div class="glyph">ア あ</div>
+      <div class="glyph"><img src="themes/picturebook/ui/game-kana.png" alt="" onerror="this.replaceWith('ア あ')"></div>
       <b>Kana trainer</b>
       <span>Katakana and hiragana, remembers what you missed.</span>
     </a>
     <a class="game" href="kanji/">
-      <div class="glyph">漢字</div>
+      <div class="glyph"><img src="themes/picturebook/ui/game-kanji.png" alt="" onerror="this.replaceWith('漢字')"></div>
       <b>Kanji trainer</b>
       <span>JLPT N5 by chapter. Pick the reading or the meaning.</span>
     </a>
     <a class="game" href="kanji-draw/">
-      <div class="glyph">書</div>
+      <div class="glyph"><img src="themes/picturebook/ui/game-draw.png" alt="" onerror="this.replaceWith('書')"></div>
       <b>Kanji drawing</b>
       <span>Draw N5 kanji from memory, checked stroke by stroke.</span>
     </a>
     <a class="game" href="mado/">
-      <div class="glyph">窓</div>
+      <div class="glyph"><img src="themes/picturebook/ui/game-mado.png" alt="" onerror="this.replaceWith('窓')"></div>
       <b>Mado</b>
       <span>Learn like a kid: no English, just pictures and sounds. A tree outside your window grows with what you know.</span>
     </a>

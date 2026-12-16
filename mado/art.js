@@ -293,6 +293,147 @@ window.MADO_ART = (() => {
     </svg>`;
   }
 
+
+  // =====================================================================
+  // Painted theme (themes/<name>/). Same layers and ids as the drawn room,
+  // built from image parts. All room parts live on a 2000 × 1420 px canvas,
+  // which is exactly 5× this SVG's 400 × 284 units, so px / 5 = units.
+  // =====================================================================
+  const U = px => px / 5;
+
+  // Japan's season from Japan's date.
+  function season() {
+    const m = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', month: 'numeric' }).format(new Date()));
+    return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
+  }
+
+  // Painted clouds: same drift animation as the drawn ones.
+  function themedClouds(T, t, weather) {
+    const grey = !['clear', 'fog'].includes(weather);
+    const n = { clear: 3, cloudy: 6, rain: 6, storm: 6, snow: 5, fog: 3 }[weather];
+    // Tint for evening and night (the painted clouds are neutral white).
+    const tint = isNight(t) ? 'brightness(.45) saturate(.6)' : t === 'evening' ? 'sepia(.35) saturate(1.4) hue-rotate(-15deg)' : 'none';
+    let out = `<g style="filter:${tint}" opacity="${isNight(t) && weather === 'clear' ? 0.5 : 0.95}">`;
+    for (let i = 0; i < n; i++) {
+      const file = grey && i % 2 === 0 ? `view/cloud-grey-${1 + (i % 3)}.png` : `view/cloud-${1 + (i % 6)}.png`;
+      const sc = 0.55 + (i % 3) * 0.25, speed = 90 + (i * 37) % 80, delay = (hash('c' + i) * speed).toFixed(1);
+      out += `<g transform="translate(0 ${28 + (i * 23) % 80}) scale(${sc})"><g class="cloud" style="animation-duration:${speed}s;animation-delay:-${delay}s">
+        <image href="${T}${file}" x="-60" y="-24" width="120" height="48"/></g></g>`;
+    }
+    return out + '</g>';
+  }
+
+  // Painted birds: 4-frame strips (96 × 64 each), stepped in CSS (.strip).
+  function themedBirds(T, home, t, weather) {
+    if (isNight(t) || weather === 'rain' || weather === 'storm') return '';
+    const bird = (file, w) => `<svg x="${-w / 2}" y="${-w / 3}" width="${w}" height="${w * 2 / 3}" viewBox="0 0 96 64" overflow="hidden"><image class="strip" href="${T}view/${file}" width="384" height="64"/></svg>`;
+    const fly = (y, dur, delay, body) => `<g transform="translate(0 ${y})"><g class="fly" style="animation-duration:${dur}s;animation-delay:-${delay}s">${body}</g></g>`;
+    if (home === 'osaka') {
+      return `<g transform="translate(250 70)"><g class="circle" style="animation-duration:26s"><g transform="translate(26 0)">${bird('bird-osaka-kite.png', 14)}</g></g></g>`
+        + fly(200, 34, 12, bird('bird-osaka-heron.png', 18));
+    }
+    const flock = [0, 1, 2].map(i => `<g transform="translate(${i * 7} ${i % 2 ? 3 : 0})">${bird('bird-tokyo-sparrow.png', 7)}</g>`).join('');
+    return fly(90, 28, 6, bird('bird-tokyo-crow.png', 15)) + fly(118, 40, 25, bird('bird-tokyo-crow.png', 12)) + fly(150, 22, 15, flock);
+  }
+
+  // The painted tree: the same growth rules as tree(), built from limbs.
+  // Images are placed in SVG units; a limb image is drawn along its direction and rotated around its base.
+  function themedTree(T, growth, quiet) {
+    const g = Math.max(0, Math.min(1, growth));
+    const se = season();
+    const bx = 132, by = 252;                               // tree base = canvas (660, 1260)
+    let wood = '', leaves = '';
+    const deg = a => (a * 180 / Math.PI).toFixed(1);
+    if (g < 0.04) {
+      // Just a seedling.
+      return `<image href="${T}tree/ground.png" x="${bx - 48}" y="${by - 8.8}" width="96" height="22"/>
+        <image href="${T}tree/sprout.png" x="${bx - 12}" y="${by - 31.4}" width="24" height="32"/>`;
+    }
+    const maxDepth = 1.2 + g * 5;
+    function limb(x, y, len, ang, depth, id) {
+      const grow = Math.max(0, Math.min(1, maxDepth - depth));
+      if (grow <= 0) return;
+      const L = len * grow;
+      const ex = x + Math.cos(ang) * L, ey = y + Math.sin(ang) * L;
+      if (depth === 0) {
+        // Trunk: 240 × 720 image, base anchor (50, 98).
+        const h = L * 1.04, w = h / 3;
+        wood += `<image href="${T}tree/trunk.png" x="${(x - w / 2).toFixed(1)}" y="${(y - h * 0.98).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="none"/>`;
+      } else {
+        // Branch (480 × 120) for thick limbs, twig (240 × 70) for thin ones. Base anchor (2, 50).
+        const twig = depth >= 3;
+        const file = twig ? `tree/twig-${1 + Math.floor(hash(id + 'f') * 3)}.png` : `tree/branch-${1 + Math.floor(hash(id + 'f') * 4)}.png`;
+        const w = L * 1.04, h = w * (twig ? 70 / 240 : 120 / 480);
+        wood += `<image href="${T}${file}" x="${(x - w * 0.02).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="none" transform="rotate(${deg(ang)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+      }
+      const tip = depth + 1 >= maxDepth;
+      if (tip || depth >= 2) {
+        const n = tip ? 3 : 1;
+        for (let i = 0; i < n; i++) {
+          const k = id + 'l' + i;
+          const pale = hash(k + 'q') < quiet;
+          if (pale && hash(k + 'z') < quiet * 0.5) continue;   // fewer leaves while quiet
+          const file = pale ? `tree/leaves-pale-${se}-${1 + Math.floor(hash(k + 'c') * 3)}.png` : `tree/leaves-${se}-${1 + Math.floor(hash(k + 'c') * 6)}.png`;
+          const s = (0.45 + g * 0.55) * grow;                    // leaf cluster 36 × 32 units at full size
+          const lw = 36 * s, lh = 32 * s, lx = ex + (hash(k + 'x') - 0.5) * 14, ly = ey + (hash(k + 'y') - 0.5) * 10;
+          leaves += `<image href="${T}${file}" x="${(lx - lw / 2).toFixed(1)}" y="${(ly - lh * 0.8).toFixed(1)}" width="${lw.toFixed(1)}" height="${lh.toFixed(1)}"/>`;
+          // Spring blossoms and winter buds on a well-grown tree.
+          if ((se === 'spring' || se === 'winter') && g > 0.3 && hash(k + 'b') < (g - 0.3) * (1 - quiet)) {
+            const extra = se === 'spring' ? `tree/blossom-${1 + Math.floor(hash(k + 'e') * 3)}.png` : `tree/buds-${1 + Math.floor(hash(k + 'e') * 3)}.png`;
+            leaves += `<image href="${T}${extra}" x="${(lx + 2).toFixed(1)}" y="${(ly - 10).toFixed(1)}" width="11" height="11"/>`;
+          }
+        }
+      }
+      const kids = hash(id + 'n') < 0.3 ? 3 : 2;
+      for (let i = 0; i < kids; i++) {
+        const spread = 0.35 + hash(id + 's' + i) * 0.3;
+        const a = ang + (kids === 3 ? (i - 1) * spread : (i ? spread : -spread)) + (hash(id + 'a' + i) - 0.5) * 0.2;
+        limb(ex, ey, len * (0.7 + hash(id + 'm' + i) * 0.1), a, depth + 1, id + '.' + i);
+      }
+    }
+    limb(bx, by, 22 + 66 * g, -Math.PI / 2 + 0.05, 0, 't');
+    const gw = 60 + 36 * g;
+    return `<image href="${T}tree/ground.png" x="${bx - gw / 2}" y="${by - gw * 110 / 480 * 0.4}" width="${gw}" height="${gw * 110 / 480}"/>${wood}${leaves}`;
+  }
+
+  // A painted buddy pose. Drawn 560 × 560 canvas px (112 units), feet anchor (50, 95.3%) at canvas (1180, 1262).
+  function themedBuddy(T, id, pose) {
+    const x = U(1180) - 56, y = U(1262) - 112 * 0.953125;
+    const glow = id === 'hotaru' ? `<image class="pulse" href="${T}buddy/hotaru-glow.png" x="${x}" y="${y + 112 * 0.84 - 56}" width="112" height="112"/>` : '';
+    return `${glow}<image href="${T}buddy/${id}-${pose}.png" x="${x}" y="${y}" width="112" height="112"/>`;
+  }
+
+  function themedRoom({ T, home, buddy, pose = 'idle', time = timeOfDay(), growth = null, quiet = 0, weather = 'clear' }) {
+    const n = isNight(time);
+    const grey = !['clear', 'fog'].includes(weather);
+    const sky = `view/${home}-${time}-${grey ? 'overcast' : 'sky'}.png`;
+    // Grey weather dims the city a little (the painted cities are clear-weather).
+    const cityDim = { clear: 0, fog: 0.15, cloudy: 0.12, snow: 0.15, rain: 0.25, storm: 0.35 }[weather];
+    return `<svg viewBox="0 0 400 284" preserveAspectRatio="xMidYMax slice" class="room" aria-hidden="true">
+      <defs>
+        <pattern id="wallTile" patternUnits="userSpaceOnUse" width="102.4" height="102.4"><image href="${T}room/${n ? 'wall-night' : 'wall'}.png" width="102.4" height="102.4"/></pattern>
+        <clipPath id="pane"><rect x="44" y="34" width="312" height="212"/></clipPath>
+      </defs>
+      <rect width="400" height="284" fill="url(#wallTile)"/>
+      <g clip-path="url(#pane)">
+        <image href="${T}${sky}" x="44" y="34" width="312" height="212" preserveAspectRatio="none"/>
+        ${themedClouds(T, time, weather)}
+        ${themedBirds(T, home, time, weather)}
+        <image href="${T}view/${home}-${time}-city.png" x="44" y="34" width="312" height="212" preserveAspectRatio="none"/>
+        <rect x="44" y="34" width="312" height="212" fill="${n ? '#0b0f22' : '#8d96a3'}" opacity="${cityDim}"/>
+        <g id="treeLayer">${growth === null ? '' : themedTree(T, growth, quiet)}</g>
+        ${precipitation(weather, time)}
+      </g>
+      <path d="M60 40 L110 40 L60 120 Z" fill="#fff" opacity=".07"/>
+      <image href="${T}room/frame.png" x="${U(140)}" y="${U(90)}" width="${U(1720)}" height="${U(1220)}"/>
+      <image href="${T}room/shoji.png" x="${U(1450)}" y="${U(170)}" width="${U(330)}" height="${U(1060)}"/>
+      <image href="${T}room/sill.png" x="${U(110)}" y="${U(1260)}" width="${U(1780)}" height="${U(90)}"/>
+      <image href="${T}room/plant.png" x="${U(380) - 20}" y="${U(1262) - 64}" width="40" height="64"/>
+      <g class="buddy" id="buddyLayer">${buddy ? themedBuddy(T, buddy, pose) : ''}</g>
+      ${n ? `<image href="${T}room/lamp-glow.png" width="400" height="284" opacity=".8"/>` : ''}
+    </svg>`;
+  }
+
   // ---------- Buddies ----------
   // Each: draw(stage 0..3, happy) → SVG with feet at (0,0). Adding a buddy = adding an entry.
   // Two eyes. `ink` is the eye colour; on dark bodies pass a light ink.
@@ -357,5 +498,5 @@ window.MADO_ART = (() => {
     },
   };
 
-  return { room, tree, BUDDIES, timeOfDay, japanHour };
+  return { room, tree, BUDDIES, timeOfDay, japanHour, themedRoom, themedTree, themedBuddy, season };
 })();

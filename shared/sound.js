@@ -93,7 +93,9 @@ window.Sound = (() => {
   // Quick tap: mute / unmute. Press and hold: a volume slider opens below it.
   const buttons = new Set();
   const icon = () => !on || volume === 0 ? '🔇' : volume < 0.34 ? '🔈' : volume < 0.67 ? '🔉' : '🔊';
-  const refresh = () => buttons.forEach(b => { b.textContent = icon(); b.setAttribute('aria-pressed', String(on)); });
+  // data-level lets a theme show its own icons: off | low | mid | high.
+  const level = () => !on || volume === 0 ? 'off' : volume < 0.34 ? 'low' : volume < 0.67 ? 'mid' : 'high';
+  const refresh = () => buttons.forEach(b => { b.textContent = icon(); b.dataset.level = level(); b.setAttribute('aria-pressed', String(on)); });
 
   const css = document.createElement('style');
   css.textContent = `.snd{width:40px;height:40px;border-radius:50%;border:1px solid #0002;background:#fff9;font-size:18px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>窓 Mado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1d1a16;--paper:#fbf6ea;--red:#d6382d;--green:#2f8f5b}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -105,6 +105,41 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 @keyframes grow{from{transform:scale(.4);opacity:0}}
   .petal{position:absolute;top:-20px;width:14px;height:10px;background:#ffc0cf;border-radius:10px 0;animation:petalfall linear forwards;pointer-events:none;z-index:11}
 @keyframes petalfall{to{transform:translateY(105vh) rotate(540deg)}}
+
+/* ===== Painted theme (themes/picturebook). Applied when body has .themed. =====
+   UI art is painted at 3 px per point, so 9-slice widths are the px insets / 3. */
+body.themed{font-family:"Klee One","Zen Maru Gothic",system-ui,sans-serif}
+.themed #desk{background:url(../themes/picturebook/desk/edge.png) repeat-x 0 0/400px 20px,url(../themes/picturebook/desk/desk.png) repeat 0 0/400px;box-shadow:none}
+@media (min-height:900px){.themed #desk{background:url(../themes/picturebook/desk/props-left.png) no-repeat left bottom/180px,url(../themes/picturebook/desk/props-right.png) no-repeat right bottom/180px,url(../themes/picturebook/desk/edge.png) repeat-x 0 0/400px 20px,url(../themes/picturebook/desk/desk.png) repeat 0 0/400px}}
+.themed .pic{background:none;box-shadow:none;border-style:solid;border-image:url(../themes/picturebook/ui/card.png) 56 56 72 56 fill/18.7px 18.7px 24px 18.7px;padding:13px 13px 19px}
+.themed .pic:active{transform:translateY(2px)}
+.themed .pic img{width:86%;height:86%;object-fit:contain;pointer-events:none}
+.themed .pic.glow{box-shadow:none}
+.themed .pic.glow::before{content:"";position:absolute;inset:0;border-style:solid;border-image:url(../themes/picturebook/ui/card-glow.png) 56 56 72 56 fill/18.7px 18.7px 24px 18.7px;transform:scale(1.08);pointer-events:none}
+.themed .pic.right{box-shadow:none;outline:4px solid var(--green);outline-offset:-10px;border-radius:22px}
+.themed #bubble{background:none;box-shadow:none;border-style:solid;border-image:url(../themes/picturebook/ui/bubble.png) 70 70 82 70 fill/23.3px 23.3px 27.3px 23.3px;padding:2px 10px 6px;font-weight:600}
+.themed #bubble::after{border:0;width:24px;height:15px;margin-left:-12px;bottom:-11px;background:url(../themes/picturebook/ui/bubble-tail.png) center/contain no-repeat}
+.themed .go{background:url(../themes/picturebook/ui/button-play.png) center/contain no-repeat;box-shadow:none;border:0;font-size:0;color:transparent}
+.themed .go:active{background-image:url(../themes/picturebook/ui/button-play-pressed.png);transform:none}
+.themed .icon{background:url(../themes/picturebook/ui/icon-disc.png) center/contain no-repeat;backdrop-filter:none;font-size:0;color:transparent}
+.themed #gear{background:url(../themes/picturebook/ui/icon-settings.png) center/22px no-repeat,url(../themes/picturebook/ui/icon-disc.png) center/contain no-repeat}
+.themed #back{background:url(../themes/picturebook/ui/icon-back.png) center/22px no-repeat,url(../themes/picturebook/ui/icon-disc.png) center/contain no-repeat}
+.themed #book{background:url(../themes/picturebook/ui/icon-notebook.png) center/22px no-repeat,url(../themes/picturebook/ui/icon-disc.png) center/contain no-repeat}
+.themed .snd{width:44px;height:44px;border:0;font-size:0;color:transparent;background:url(../themes/picturebook/ui/icon-sound-on.png) center/22px no-repeat,url(../themes/picturebook/ui/icon-disc.png) center/contain no-repeat}
+.themed .snd[data-level=low]{background-image:url(../themes/picturebook/ui/icon-sound-low.png),url(../themes/picturebook/ui/icon-disc.png)}
+.themed .snd[data-level=off]{background-image:url(../themes/picturebook/ui/icon-sound-off.png),url(../themes/picturebook/ui/icon-disc.png)}
+.themed .sndslot{top:calc(10px + env(safe-area-inset-top))}
+.themed .book{background:none;box-shadow:none;border-style:solid;border-image:url(../themes/picturebook/ui/panel.png) 80 80 96 80 fill/26.7px 26.7px 32px 26.7px;padding:24px 24px 18px}
+.themed .toggle{background:none;box-shadow:none;border-style:solid;border-image:url(../themes/picturebook/ui/pill.png) 56 56 64 56 fill/18.7px 18.7px 21.3px 18.7px;padding:4px 10px 6px;color:var(--ink)}
+.themed .toggle[aria-pressed=true]{border-image-source:url(../themes/picturebook/ui/pill-on.png);color:var(--paper)}
+.themed .choice,.themed .home{background:none;box-shadow:none!important;border-style:solid;border-image:url(../themes/picturebook/ui/choice.png) 56 56 64 56 fill/18.7px 18.7px 21.3px 18.7px;padding:6px}
+.themed .choice[aria-pressed=true],.themed .home[aria-pressed=true]{border-image-source:url(../themes/picturebook/ui/choice-on.png)}
+.themed .choice img,.themed .home img{width:100%;height:78%;object-fit:contain}
+.themed .home img{object-fit:cover;border-radius:8px}
+.themed .petal{background:var(--petal) center/contain no-repeat;border-radius:0;width:16px;height:16px}
+/* Bird strips: 4 frames, stepped. */
+.strip{animation:strip .5s steps(4) infinite}
+@keyframes strip{to{transform:translateX(-384px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -128,7 +163,24 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 // Speaker button in the header: tap = mute, hold = volume.
 document.querySelectorAll('[data-snd]').forEach(el => el.replaceWith(Sound.button()));
 
-const { room, tree, BUDDIES, timeOfDay, japanHour } = window.MADO_ART;
+const { room, tree, BUDDIES, timeOfDay, japanHour, themedRoom, themedTree, themedBuddy } = window.MADO_ART;
+
+// ================= PAINTED THEME =================
+// If themes/picturebook/theme.json loads, use the painted art; otherwise the drawn art stays.
+const T = '../themes/picturebook/';
+let themed = false;
+async function loadTheme() {
+  try { const r = await fetch(T + 'theme.json'); if (!r.ok) throw 0; await r.json(); themed = true; document.body.classList.add('themed'); }
+  catch { themed = false; }
+}
+// File name of a word's picture: its Tokyo romaji without long-vowel marks or "?" (taiyō → taiyo).
+const fileOf = w => w.romaji.replace(/[?？]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Buddy pose: happy (after a right answer) > talk (while speaking) > blink > idle.
+let talking = false, talkOpen = false, blinking = false;
+const pose = () => happy ? 'happy' : talking && talkOpen ? 'talk' : blinking ? 'blink' : 'idle';
+function blinkLoop() {
+  setTimeout(() => { blinking = true; updateBuddy(); setTimeout(() => { blinking = false; updateBuddy(); blinkLoop(); }, 120); }, 3000 + Math.random() * 3000);
+}
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -181,12 +233,17 @@ const knownWell = () => ALL.filter(w => (state.words[w.kana]?.box || 0) >= 3).le
 function form(w) {
   const o = state.home === 'osaka' && w.osaka;
   // say: what the voice reads (hidden kanji when there is one, so the pitch accent is right).
-  return { key: w.kana, pic: w.pic, kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji, say: o ? (o.say || o.kana) : (w.say || w.kana) };
+  return { key: w.kana, pic: w.pic, file: fileOf(w), kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji, say: o ? (o.say || o.kana) : (w.say || w.kana) };
 }
 const met = () => ALL.filter(w => state.words[w.kana]);
 const notMet = () => ALL.filter(w => !state.words[w.kana]);
 const soundOn = () => Sound.on && Sound.volume > 0;
-const say = text => Sound.say(text);
+// While the voice speaks, the buddy alternates talk / idle every 180 ms.
+async function say(text) {
+  talking = true;
+  const flap = setInterval(() => { talkOpen = !talkOpen; updateBuddy(); }, 180);
+  try { await Sound.say(text); } finally { clearInterval(flap); talking = false; talkOpen = false; updateBuddy(); }
+}
 
 // ================= DRAWING =================
 let happy = false;
@@ -223,14 +280,25 @@ const weatherNow = () => previewWeather || weather.kind;
 // Full redraw: when the home, time of day or weather changes.
 function drawRoom() {
   const b = BUDDIES[state.buddy || 'kabutomushi'];
-  $('roomBox').innerHTML = room({ home: state.home || 'tokyo', buddySvg: b.draw(3, happy), time: previewTime || timeOfDay(), growth: growth(), quiet, weather: weatherNow() });
+  const opts = { home: state.home || 'tokyo', time: previewTime || timeOfDay(), growth: growth(), quiet, weather: weatherNow() };
+  $('roomBox').innerHTML = themed
+    ? themedRoom({ ...opts, T, buddy: state.buddy || 'kabutomushi', pose: pose() })
+    : room({ ...opts, buddySvg: b.draw(3, happy) });
   // The wall continues left and right of the window on wide screens.
-  $('roomBox').style.background = $('roomBox').querySelector('svg > rect')?.getAttribute('fill') || '';
+  // Painted wall: the 512 px tile is 102.4 SVG units; the room SVG is 620 pt for 400 units at most, so ≈159 pt per tile.
+  const svgW = $('roomBox').querySelector('svg')?.getBoundingClientRect().width || 620;
+  $('roomBox').style.background = themed
+    ? `url(${T}room/${opts.time === 'night' ? 'wall-night' : 'wall'}.png) repeat calc(50% + ${svgW / 2}px) 0/${(102.4 * svgW / 400).toFixed(1)}px`
+    : $('roomBox').querySelector('svg > rect')?.getAttribute('fill') || '';
   placeBubble();
 }
 // Small redraws that don't restart the clouds and rain.
-function updateBuddy() { const g = $('buddyLayer'); if (g) g.innerHTML = BUDDIES[state.buddy || 'kabutomushi'].draw(3, happy); else drawRoom(); }
-function updateTree() { const g = $('treeLayer'); if (g) g.innerHTML = tree(growth(), quiet, previewTime || timeOfDay()); else drawRoom(); }
+function updateBuddy() {
+  const g = $('buddyLayer'); if (!g) return drawRoom();
+  const id = state.buddy || 'kabutomushi';
+  g.innerHTML = themed ? themedBuddy(T, id, pose()) : BUDDIES[id].draw(3, happy);
+}
+function updateTree() { const g = $('treeLayer'); if (!g) return drawRoom(); g.innerHTML = themed ? themedTree(T, growth(), quiet) : tree(growth(), quiet, previewTime || timeOfDay()); }
 
 // The view follows Japan's clock and weather.
 let shown = '';
@@ -264,13 +332,14 @@ function petals(n = 26) {
   for (let i = 0; i < n; i++) {
     const p = document.createElement('div');
     p.className = 'petal';
+    p.style.setProperty('--petal', `url(${T}ui/petal-${1 + (i % 3)}.png)`);
     p.style.left = Math.random() * 100 + '%';
     p.style.animationDuration = 2.5 + Math.random() * 2.5 + 's';
     p.style.animationDelay = Math.random() * 1.2 + 's';
     $('app').append(p); setTimeout(() => p.remove(), 6500);
   }
 }
-const miniBuddy = id => `<svg viewBox="-45 -80 90 90">${BUDDIES[id].draw(3, false)}</svg>`;
+const miniBuddy = id => themed ? `<img src="${T}buddy/${id}-idle.png" alt="">` : `<svg viewBox="-45 -80 90 90">${BUDDIES[id].draw(3, false)}</svg>`;
 
 // ================= IDLE: the room, a play button, the notebook =================
 let token = 0; // bumps when leaving the flow, so its pending steps stop
@@ -323,7 +392,7 @@ function showSettings(firstTime = false) {
   $('desk').innerHTML = `
     <div class="row">${Object.keys(BUDDIES).map(id => `<button class="card choice" data-buddy="${id}" aria-pressed="${state.buddy === id}">${miniBuddy(id)}<span>${BUDDIES[id].label}</span></button>`).join('')}</div>
     <div class="label">🏠</div>
-    <div class="row">${homes.map(([id, name]) => `<button class="card home" data-home="${id}" aria-pressed="${state.home === id}" style="${state.home === id ? 'box-shadow:0 0 0 4px var(--red),0 8px 14px #0004' : ''}">${room({ home: id, buddySvg: '' })}<span style="font-size:14px">${name}</span></button>`).join('')}</div>
+    <div class="row">${homes.map(([id, name]) => `<button class="card home" data-home="${id}" aria-pressed="${state.home === id}" style="${state.home === id ? 'box-shadow:0 0 0 4px var(--red),0 8px 14px #0004' : ''}">${themed ? `<img src="${T}ui/home-${id}.png" alt="">` : room({ home: id, buddySvg: '' })}<span style="font-size:14px">${name}</span></button>`).join('')}</div>
     <div class="row" style="margin-top:16px">
       <button class="card toggle" id="romaji" aria-pressed="${state.romaji}">romaji</button>
       <button class="card toggle" id="test">こんにちは ▶</button>
@@ -392,7 +461,8 @@ function choose(session) {
 
 function cards(list, cls = '') {
   $('desk').innerHTML = `<div class="row" style="min-height:100%;align-content:center">${list.map((f, i) =>
-    `<button class="card pic enter ${cls}" data-k="${f.key}" style="animation-delay:${i * 60}ms">${f.pic}</button>`).join('')}</div>`;
+    `<button class="card pic enter ${cls}" data-k="${f.key}" style="animation-delay:${i * 60}ms">${themed
+      ? `<img src="${T}word/${f.file}.png" alt="" onerror="this.replaceWith(${JSON.stringify(f.pic)})">` : f.pic}</button>`).join('')}</div>`;
 }
 function tapCard(my) {
   return new Promise(resolve => {
@@ -469,7 +539,7 @@ async function flow() {
 }
 
 state.lastVisit ||= 0;
-showIdle();
+loadTheme().then(() => { showIdle(); blinkLoop(); });
 }
 </script>
 </body>
