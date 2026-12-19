@@ -100,3 +100,31 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 - Kanji N4 and N3 data (buttons exist, marked "soon"; add to `kanji/data.js`).
 - A flick-keyboard game (Japanese phone keyboard feel: tap and drag for a/i/u/e/o, with dakuten/handakuten). Minimal.
 - Kanji currently use one beginner reading each; multiple readings could come later.
+
+## Mado capítulo 2 (beginning arc, in progress)
+- First time is a silent toy table: no written text, tap a buddy to bring it forward,
+  tap again to lock it (`buddyDecided`); tap the table to put it back unsaved.
+  Then the two windows, same way. Settings never swap a locked buddy; only reset does.
+  A buddy saved before the lock counts as decided.
+- Syllable cards appear under a new word in voice rhythm (tap one to hear that mora);
+  voiced kana show their plain base small above (こ → ご): dakuten/handakuten arrive
+  later in the arc as a transformation of a known card, not as a separate alphabet.
+- Greetings are a ritual tied to Japan's real hour (おはよう/こんにちは/こんばんは/
+  おやすみなさい late at night), shown in the bubble on the idle room.
+- Hard-to-draw concepts are acted by a green gender-neutral pictogram person
+  (`person()` in mado/index.html, bathroom-sign figure; other colors for other people):
+  ごめん (bow), りんごをたべる (を), onomatopoeia (ぱちぱち etc.), twin cards をヲ・ぢヂ・づヅ.
+- Katakana gaps close with drawable loanwords in the existing clusters (イルカ, オレンジ…).
+  ユ is still open (only stylistic ユキ or long ユニフォーム) — Joe's call, not yet made.
+- Done in this slice: zero-text selection + lock, syllable cards, greeting ritual,
+  pictogram scenes (ごめん, を, onomatopoeia, twins), katakana levy, dakuten-as-transformation.
+- Next slice: kana exercises inside the flow (build a known word from its syllable cards,
+  then "which word starts with り", then read without voice; per-kana memory);
+  decide ユ; painted pictures for the new words (emoji fallback until then).
+- How to test: serve the repo root (`python3 -m http.server`), open `mado/` headless
+  (Playwright) at phone (390×844) and desktop (1280×800). New profile: desk text is empty,
+  3 toys; tap one (comes forward), tap the table (nothing saved in `mado-v2`), tap twice
+  (buddy + `buddyDecided` saved), pick a window the same way, greeting bubble shows.
+  Gear must offer no buddy swap. Play: new word shows syllable cards under the picture
+  (り・ん・ご, with こ small above ご). No page errors (font/weather network failures
+  in a sandbox are not code errors). Existing `mado-v2` state must load unchanged.

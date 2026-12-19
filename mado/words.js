@@ -10,6 +10,13 @@
 //           Never a single kanji: alone it can be misread (魚 → うお, 白 → しら).
 //   osaka   { kana, romaji } when Osaka (Kansai) speech uses a different word
 //   kind    'art' (default: a picture), 'count' (code draws n things), 'pos' (code places a thing)
+//   scene   the green pictogram person acts it out (things that can't be drawn as objects):
+//           'bow'/'hold'/'clap'/'wave'/'float'/'pat', optionally ':color'; 'twin:をヲ' = twin kana card
+//
+// Kana arc (capítulo 2): plain kana first through drawable words; dakuten/handakuten
+// arrive later in the same arc, as a transformation of a known card (こ → ご, shown
+// small above the syllable card). The katakana levy below (loanwords: イルカ, オレンジ…)
+// closes the katakana gaps; を・ヲ・ヂ・ヅ and ぱ・ぷ・ぺ・ぽ come as acted scenes/twins in 'talk'.
 //   n, rel  for 'count' (how many) and 'pos' (where: on / under / in / beside)
 
 window.MADO_THEMES = [
@@ -29,6 +36,21 @@ window.MADO_THEMES = [
     { kana: 'すし', romaji: 'sushi', pic: '🍣' },
     { kana: 'ラーメン', romaji: 'rāmen', pic: '🍜' },
     { kana: 'いちご', romaji: 'ichigo', pic: '🍓' },
+    { kana: 'オレンジ', romaji: 'orenji', pic: '🍊' },
+    { kana: 'レモン', romaji: 'remon', pic: '🍋' },
+    { kana: 'マンゴー', romaji: 'mangō', pic: '🥭' },
+    { kana: 'チーズ', romaji: 'chīzu', pic: '🧀' },
+    { kana: 'ハム', romaji: 'hamu', pic: '🍖' },
+    { kana: 'ミルク', romaji: 'miruku', pic: '🥛' },
+    { kana: 'ヨーグルト', romaji: 'yōguruto', pic: '🍦' },
+    { kana: 'ゼリー', romaji: 'zerī', pic: '🍮' },
+    { kana: 'グミ', romaji: 'gumi', pic: '🍬' },
+    { kana: 'クッキー', romaji: 'kukkī', pic: '🍪' },
+    { kana: 'サンドイッチ', romaji: 'sandoitchi', pic: '🥪' },
+    { kana: 'ピザ', romaji: 'piza', pic: '🍕' },
+    { kana: 'デザート', romaji: 'dezāto', pic: '🍨' },
+    { kana: 'チェリー', romaji: 'cherī', pic: '🍒' },
+    { kana: 'べんとう', romaji: 'bentō', pic: '🍱', say: '弁当' },
   ]},
   { id: 'animals', words: [
     { kana: 'いぬ', romaji: 'inu', pic: '🐕' },
@@ -44,6 +66,11 @@ window.MADO_THEMES = [
     { kana: 'くま', romaji: 'kuma', pic: '🐻' },
     { kana: 'ぞう', romaji: 'zō', pic: '🐘' },
     { kana: 'むし', romaji: 'mushi', pic: '🐛' },
+    { kana: 'イルカ', romaji: 'iruka', pic: '🐬' },
+    { kana: 'ウニ', romaji: 'uni', pic: '🦔' },
+    { kana: 'エビ', romaji: 'ebi', pic: '🦐' },
+    { kana: 'ワニ', romaji: 'wani', pic: '🐊' },
+    { kana: 'ゴリラ', romaji: 'gorira', pic: '🦍' },
   ]},
   { id: 'window', words: [
     { kana: 'あめ', romaji: 'ame', pic: '🌧️' },
@@ -81,6 +108,19 @@ window.MADO_THEMES = [
     { kana: 'かばん', romaji: 'kaban', pic: '🎒' },
     { kana: 'しんぶん', romaji: 'shinbun', pic: '📰', say: '新聞' },
     { kana: 'てがみ', romaji: 'tegami', pic: '✉️', say: '手紙' },
+    { kana: 'へや', romaji: 'heya', pic: '🛋️', say: '部屋' },
+    { kana: 'れいぞうこ', romaji: 'reizōko', pic: '🧊', say: '冷蔵庫' },
+    { kana: 'ソファ', romaji: 'sofa', pic: '🛋️' },
+    { kana: 'タオル', romaji: 'taoru', pic: '🏳️' },
+    { kana: 'ガラス', romaji: 'garasu', pic: '🪟' },
+    { kana: 'ギター', romaji: 'gitā', pic: '🎸' },
+    { kana: 'ピアノ', romaji: 'piano', pic: '🎹' },
+    { kana: 'リボン', romaji: 'ribon', pic: '🎀' },
+    { kana: 'ロボット', romaji: 'robotto', pic: '🤖' },
+    { kana: 'フォーク', romaji: 'fōku', pic: '🍴' },
+    { kana: 'かなづち', romaji: 'kanazuchi', pic: '🔨' },
+    { kana: 'ざぶとん', romaji: 'zabuton', pic: '🟦', say: '座布団' },
+    { kana: 'ゲーム', romaji: 'gēmu', pic: '🎮' },
   ]},
   { id: 'colors', words: [
     { kana: 'あか', romaji: 'aka', pic: '🟥' },
@@ -135,6 +175,13 @@ window.MADO_THEMES = [
     { kana: 'スカート', romaji: 'sukāto', pic: '👗' },
     { kana: 'くつした', romaji: 'kutsushita', pic: '🧦', say: '靴下' },
     { kana: 'めがね', romaji: 'megane', pic: '👓', say: '眼鏡' },
+    { kana: 'ネクタイ', romaji: 'nekutai', pic: '👔' },
+    { kana: 'セーター', romaji: 'sētā', pic: '🧶' },
+    { kana: 'ブーツ', romaji: 'būtsu', pic: '👢' },
+    { kana: 'ヘルメット', romaji: 'herumetto', pic: '⛑️' },
+    { kana: 'ぐんて', romaji: 'gunte', pic: '🧤', say: '軍手' },
+    { kana: 'てぶくろ', romaji: 'tebukuro', pic: '🧤', say: '手袋' },
+    { kana: 'げた', romaji: 'geta', pic: '🩴' },
   ]},
   // Drawn by code: an apple on / under / in / beside a box.
   { id: 'places', words: [
@@ -155,6 +202,11 @@ window.MADO_THEMES = [
     { kana: 'がっこう', romaji: 'gakkō', pic: '🏫', say: '学校' },
     { kana: 'びょういん', romaji: 'byōin', pic: '🏥', say: '病院' },
     { kana: 'みち', romaji: 'michi', pic: '🛣️' },
+    { kana: 'カヌー', romaji: 'kanū', pic: '🛶' },
+    { kana: 'ホテル', romaji: 'hoteru', pic: '🏨' },
+    { kana: 'ポスト', romaji: 'posuto', pic: '📮' },
+    { kana: 'ヤシ', romaji: 'yashi', pic: '🌴' },
+    { kana: 'パーティー', romaji: 'pātī', pic: '🎉' },
   ]},
   // Everyday words. Many differ in Osaka (Kansai) speech.
   { id: 'talk', words: [
@@ -170,6 +222,17 @@ window.MADO_THEMES = [
     { kana: 'すみません', romaji: 'sumimasen', pic: '🙇', osaka: { kana: 'すんません', romaji: 'sunmasen' } },
     { kana: 'はい', romaji: 'hai', pic: '🙆' },
     { kana: 'いいえ', romaji: 'iie', pic: '🙅‍♂️', osaka: { kana: 'ちゃうちゃう', romaji: 'chau chau' } },
+    // Acted by the green pictogram person: situations, not objects.
+    { kana: 'ごめん', romaji: 'gomen', pic: '🙇', scene: 'bow' },
+    { kana: 'りんごをたべる', romaji: 'ringo o taberu', pic: '🍎', scene: 'hold' },
+    { kana: 'ぱちぱち', romaji: 'pachipachi', pic: '👏', scene: 'clap' },
+    { kana: 'ぷかぷか', romaji: 'pukapuka', pic: '🛟', scene: 'float' },
+    { kana: 'ぺこぺこ', romaji: 'pekopeko', pic: '🙇', scene: 'bow:#4a90d9' },
+    { kana: 'ぽんぽん', romaji: 'ponpon', pic: '🫃', scene: 'pat' },
+    // Twin kana: seen once beside their hiragana twin, recognition only.
+    { kana: 'をヲ', romaji: 'o', pic: 'を', scene: 'twin:をヲ' },
+    { kana: 'ぢヂ', romaji: 'ji', pic: 'ぢ', scene: 'twin:ぢヂ' },
+    { kana: 'づヅ', romaji: 'zu', pic: 'づ', scene: 'twin:づヅ' },
   ]},
 ];
 

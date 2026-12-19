@@ -104,6 +104,16 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 .home{width:min(40vw,190px);aspect-ratio:4/3;padding:6px;overflow:hidden}
 .home svg{width:100%;height:100%;border-radius:8px}
 .go{width:76px;height:76px;border-radius:50%;background:var(--red);color:#fff;font-size:30px;box-shadow:0 4px 0 #9e2a21,0 8px 14px #0005;margin:18px auto 0}
+.toy{width:min(27vw,140px);aspect-ratio:1;padding:8px;transition:transform .25s,opacity .25s,filter .25s}
+.toy svg,.toy img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.toy.dim{opacity:.35;filter:grayscale(.7);transform:scale(.92)}
+.toy.picked{transform:scale(1.18) translateY(-8px);box-shadow:0 0 0 4px #fff59a,0 14px 24px #0006;z-index:2}
+.syllables{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
+.syl{width:64px;height:64px;font-size:32px;font-weight:700;border-radius:12px;opacity:0;transform:translateY(14px) rotate(-4deg);transition:opacity .2s,transform .2s,color .12s}
+.syl.shown{opacity:1;transform:none}
+.syl.lit{color:var(--red);transform:translateY(-3px)}
+.syl small{display:block;font-size:13px;color:#8d8272;font-weight:500;line-height:1}
+.sceneSvg{width:92%;height:92%}
 .label{color:#f6e7cf;text-align:center;font-size:15px;margin:14px 0 8px;opacity:.9}
 .toggle{background:var(--paper);border-radius:999px;padding:10px 18px;font-size:15px}
 .toggle[aria-pressed=true]{background:var(--ink);color:var(--paper)}
@@ -208,11 +218,11 @@ const ALL = window.MADO_LESSONS.flatMap(l => l.words);
 //   lastSeen     ms
 // pace = turns between new words (adapts). recent = last answers (true/false).
 const KEY = 'mado-v2';
-const DEFAULTS = { buddy: null, home: null, romaji: false, words: {}, pace: 6, recent: [], lastVisit: 0 };
+const DEFAULTS = { buddy: null, buddyDecided: false, home: null, romaji: false, words: {}, pace: 6, recent: [], lastVisit: 0 };
 function load() {
   try {
     const v2 = JSON.parse(localStorage.getItem(KEY));
-    if (v2) return { ...DEFAULTS, ...v2 };
+    if (v2) return { ...DEFAULTS, ...v2, buddyDecided: v2.buddyDecided ?? !!v2.buddy }; // a buddy from before the lock counts as decided
     // Coming from the first version: keep buddy, home, and what was learned.
     const v1 = JSON.parse(localStorage.getItem('mado-v1'));
     if (v1) {
@@ -221,7 +231,7 @@ function load() {
         const old = v1.words?.[w.kana];
         if (v1.done?.includes(l.id) || old) words[w.kana] = { box: v1.done?.includes(l.id) ? 3 : Math.min(2, old.right), right: old?.right || 0, wrong: old?.wrong || 0, heard: 0, silent: old?.right || 0, slow: 0, lastSeen: old?.lastSeen || Date.now() };
       }
-      return { ...DEFAULTS, buddy: v1.buddy, home: v1.home, romaji: v1.romaji, words };
+      return { ...DEFAULTS, buddy: v1.buddy, buddyDecided: !!v1.buddy, home: v1.home, romaji: v1.romaji, words };
     }
   } catch {}
   return structuredClone(DEFAULTS);
@@ -243,7 +253,7 @@ const knownWell = () => ALL.filter(w => (state.words[w.kana]?.box || 0) >= 3).le
 function form(w) {
   const o = state.home === 'osaka' && w.osaka;
   // say: what the voice reads (hidden kanji when there is one, so the pitch accent is right).
-  return { key: w.kana, pic: w.pic, file: fileOf(w), kind: w.kind || 'art', n: w.n, rel: w.rel,
+  return { key: w.kana, pic: w.pic, file: fileOf(w), kind: w.kind || 'art', n: w.n, rel: w.rel, scene: w.scene,
     kana: o ? o.kana : w.kana, romaji: o ? o.romaji : w.romaji, say: o ? (o.say || o.kana) : (w.say || w.kana) };
 }
 const met = () => ALL.filter(w => state.words[w.kana]);
@@ -264,9 +274,11 @@ let lightTimer = 0;
 function lightSyllables() {
   clearInterval(lightTimer);
   const spans = [...document.querySelectorAll('#bubble .mora')];
+  const syls = [...document.querySelectorAll('.syl')];
   let i = 0;
   const step = () => {
     spans.forEach((s, k) => s.classList.toggle('lit', k === i));
+    syls.forEach((s, k) => { s.classList.toggle('shown', k <= i); s.classList.toggle('lit', k === i); });
     if (i++ >= spans.length) clearInterval(lightTimer);
   };
   step();
@@ -352,6 +364,17 @@ function morae(text) {
   return out;
 }
 
+// Dakuten/handakuten come later in the arc, as a transformation of a kana already met:
+// the syllable card shows the plain kana small above its voiced form (こ → ご).
+const VOICED_BASE = { 'が':'か','ぎ':'き','ぐ':'く','げ':'け','ご':'こ','ざ':'さ','じ':'し','ず':'す','ぜ':'せ','ぞ':'そ','だ':'た','ぢ':'ち','づ':'つ','で':'て','ど':'と','ば':'は','び':'ひ','ぶ':'ふ','べ':'へ','ぼ':'ほ','ぱ':'は','ぴ':'ひ','ぷ':'ふ','ぺ':'へ','ぽ':'ほ',
+  'ガ':'カ','ギ':'キ','グ':'ク','ゲ':'ケ','ゴ':'コ','ザ':'サ','ジ':'シ','ズ':'ス','ゼ':'セ','ゾ':'ソ','ダ':'タ','ヂ':'チ','ヅ':'ツ','デ':'テ','ド':'ト','バ':'ハ','ビ':'ヒ','ブ':'フ','ベ':'ヘ','ボ':'ホ','パ':'ハ','ピ':'ヒ','プ':'フ','ペ':'ヘ','ポ':'ホ' };
+function syllableCards(f) {
+  return `<div class="syllables">${morae(f.kana.replace('？', '')).map(m => {
+    const base = VOICED_BASE[m[0]];
+    return `<button class="card syl" data-mora="${m}">${base ? `<small>${base}</small>` : ''}${m}</button>`;
+  }).join('')}</div>`;
+}
+
 function bubble(f, ask = false) {
   bubbleWord = f;
   if (!f) { $('bubble').hidden = true; return; }
@@ -387,14 +410,57 @@ const miniBuddy = id => themed ? `<img src="${T}buddy/${id}-idle.png" alt="">` :
 // ================= IDLE: the room, a play button, the notebook =================
 let token = 0; // bumps when leaving the flow, so its pending steps stop
 
+// Greetings are a ritual, not vocabulary: the buddy says the one that fits Japan's
+// real hour at the window. Late night gets the long form.
+function greeting() {
+  const h = previewTime ? { morning: 7, day: 12, evening: 17, night: 23 }[previewTime] : japanHour();
+  if (h >= 5 && h < 11) return { kana: 'おはよう', romaji: 'ohayō' };
+  if (h >= 11 && h < 17) return { kana: 'こんにちは', romaji: 'konnichiwa' };
+  if (h >= 17 && h < 22) return { kana: 'こんばんは', romaji: 'konbanwa' };
+  return { kana: 'おやすみなさい', romaji: 'oyasuminasai' };
+}
+
 function showIdle() {
   token++;
   $('back').hidden = true; $('gear').hidden = false; $('book').hidden = false;
-  if (!state.buddy || !state.home) return showSettings(true);
+  if (!state.buddy || !state.home) return showFirstTime();
   drawRoom(); shown = ''; refreshOutside();
   $('desk').innerHTML = `<div class="row" style="min-height:100%;align-content:center"><button class="card go" id="play" aria-label="play">▶</button></div>`;
   $('play').onclick = () => flow();
-  bubble({ kana: 'いこう！', romaji: 'ikō!' });
+  bubble(greeting()); // tap the bubble to hear it
+}
+
+// First time: toys on the table, no written text at all. Tap a toy and it comes
+// forward while the others fade; tap it again and the choice is locked for good.
+// Tapping the table puts it back — nothing is saved until the second tap.
+// Then the same, silently, for the two windows (Tokyo / Osaka).
+function showFirstTime() {
+  token++;
+  bubble(null); $('gear').hidden = true; $('book').hidden = true; $('back').hidden = true;
+  drawRoom();
+  const stage = !state.buddy ? 'buddy' : 'home';
+  const items = stage === 'buddy'
+    ? Object.keys(BUDDIES).map(id => `<button class="card toy" data-pick="${id}" aria-label="${BUDDIES[id].label}">${miniBuddy(id)}</button>`)
+    : ['tokyo', 'osaka'].map(id => `<button class="card toy home" data-pick="${id}" aria-label="${id}">${themed ? `<img src="${T}ui/home-${id}.png" alt="">` : room({ home: id, buddySvg: '' })}</button>`);
+  $('desk').innerHTML = `<div class="row" style="min-height:100%;align-content:center;align-items:end">${items.join('')}</div>`;
+  let picked = null;
+  $('desk').onclick = e => {
+    const b = e.target.closest('[data-pick]');
+    if (!b) { picked = null; document.querySelectorAll('.toy').forEach(t => t.classList.remove('dim', 'picked')); return; }
+    if (picked !== b.dataset.pick) {
+      picked = b.dataset.pick;
+      document.querySelectorAll('.toy').forEach(t => {
+        t.classList.toggle('picked', t === b);
+        t.classList.toggle('dim', t !== b);
+      });
+      if (stage === 'buddy') say(BUDDIES[picked].label);
+      return;
+    }
+    // Second tap: locked. The gear never offers a swap after this; only a full reset does.
+    $('desk').onclick = null;
+    if (stage === 'buddy') { state.buddy = picked; state.buddyDecided = true; save(); drawRoom(); showFirstTime(); }
+    else { state.home = picked; save(); showIdle(); say(greeting().kana); }
+  };
 }
 
 // ================= NOTEBOOK: gentle notes, no scores =================
@@ -432,8 +498,9 @@ function showSettings(firstTime = false) {
   bubble(null); $('gear').hidden = true; $('book').hidden = true; $('back').hidden = firstTime;
   drawRoom();
   const homes = [['tokyo', 'とうきょう'], ['osaka', 'おおさか']];
+  // The buddy was chosen on the toy table and is locked: settings only show it.
   $('desk').innerHTML = `
-    <div class="row">${Object.keys(BUDDIES).map(id => `<button class="card choice" data-buddy="${id}" aria-pressed="${state.buddy === id}">${miniBuddy(id)}<span>${BUDDIES[id].label}</span></button>`).join('')}</div>
+    <div class="row"><div class="card choice" aria-pressed="true">${miniBuddy(state.buddy || 'kabutomushi')}<span>${BUDDIES[state.buddy || 'kabutomushi'].label}</span></div></div>
     <div class="label">🏠</div>
     <div class="row">${homes.map(([id, name]) => `<button class="card home" data-home="${id}" aria-pressed="${state.home === id}" style="${state.home === id ? 'box-shadow:0 0 0 4px var(--red),0 8px 14px #0004' : ''}">${themed ? `<img src="${T}ui/home-${id}.png" alt="">` : room({ home: id, buddySvg: '' })}<span style="font-size:14px">${name}</span></button>`).join('')}</div>
     <div class="row" style="margin-top:16px">
@@ -446,12 +513,12 @@ function showSettings(firstTime = false) {
     ${firstTime ? `<button class="card go" id="go" ${state.buddy && state.home ? '' : 'disabled style="opacity:.4"'}>▶</button>` : ''}`;
   $('desk').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.buddy) { state.buddy = b.dataset.buddy; save(); showSettings(firstTime); say(BUDDIES[state.buddy].label); }
+    if (false) {}
     else if (b.dataset.home) { state.home = b.dataset.home; save(); showSettings(firstTime); }
     else if (b.id === 'romaji') { state.romaji = !state.romaji; save(); showSettings(firstTime); }
     else if (b.id === 'test') { say('こんにちは'); setTimeout(() => { if ($('voiceNote')) $('voiceNote').hidden = Sound.hasJapaneseVoice(); }, 400); }
     else if (b.id === 'reset') {
-      if (b.dataset.armed) { Object.assign(state, structuredClone(DEFAULTS)); save(); showSettings(true); }
+      if (b.dataset.armed) { Object.assign(state, structuredClone(DEFAULTS)); save(); showFirstTime(); }
       else { b.dataset.armed = 1; b.textContent = 'リセット？ ✓'; }
     }
     else if (b.id === 'go') { $('desk').onclick = null; showIdle(); }
@@ -505,7 +572,32 @@ function choose(session) {
 
 // What goes on a card, by kind of word.
 const apple = () => themed ? `<img src="${T}word/ringo.png" alt="">` : '🍎';
+// The didactic person: a gender-neutral pictogram (bathroom-sign figure), green;
+// other people get other colors, which is also how colors get taught.
+// Poses act out situations that can't be drawn as objects (ごめん, を, onomatopoeia).
+function person(color = '#2f9e44', pose = 'stand') {
+  const tilt = pose === 'bow' ? 'transform="rotate(38 50 62)"' : '';
+  const arms = pose === 'clap' ? '<path d="M50 44 L38 30 M50 44 L62 30" stroke-width="9"/>'
+    : pose === 'wave' ? '<path d="M50 44 L34 58 M50 44 L66 28" stroke-width="9"/>'
+    : pose === 'hold' ? '<path d="M50 44 L38 56 M50 44 L62 56" stroke-width="9"/>'
+    : '<path d="M50 44 L36 60 M50 44 L64 60" stroke-width="9"/>';
+  const extra = pose === 'hold' ? '<circle cx="50" cy="58" r="9" fill="#d6382d"/><path d="M50 50 q2-6 7-7" stroke="#2f8f5b" stroke-width="3" fill="none"/>'
+    : pose === 'float' ? '<path d="M14 84 q9-7 18 0 t18 0 t18 0 t18 0" stroke="#4a90d9" stroke-width="4" fill="none"/>'
+    : pose === 'pat' ? '<path d="M30 66 q-6 4 0 8 M70 66 q6 4 0 8" stroke="#8d8272" stroke-width="3" fill="none"/>' : '';
+  return `<svg viewBox="0 0 100 100" class="sceneSvg" aria-hidden="true"><g ${tilt} stroke="${color}" stroke-linecap="round" fill="none">
+    <circle cx="50" cy="24" r="11" fill="${color}" stroke="none"/>
+    <path d="M50 36 L50 62" stroke-width="11"/>${arms}
+    <path d="M50 62 L40 86 M50 62 L60 86" stroke-width="10"/></g>${extra}</svg>`;
+}
 function cardFace(f) {
+  if (f.scene) {
+    if (f.scene.startsWith('twin:')) { // を beside ヲ: recognition only, never asked to produce
+      const [a, b] = f.scene.slice(5).split('');
+      return `<div style="display:flex;gap:14px;font-size:min(13vw,54px);font-weight:700"><span>${a}</span><span style="color:#8d8272">${b}</span></div>`;
+    }
+    const [pose, color] = f.scene.split(':');
+    return person(color || '#2f9e44', pose);
+  }
   if (f.kind === 'count') {
     // That many apples in a small grid (numbers need no art of their own).
     const cols = f.n <= 4 ? 2 : f.n <= 9 ? 3 : 4;
@@ -536,7 +628,13 @@ function tapCard(my) {
 
 // Show one thing and say it: how new words are met.
 async function listen(f, alive) {
-  cards([f], 'glow'); bubble(f); await sayWord(f); if (!alive()) return; await wait(500);
+  cards([f], 'glow');
+  $('desk').firstElementChild.style.minHeight = '0'; // leave room for the syllable cards below
+  $('desk').insertAdjacentHTML('beforeend', syllableCards(f));
+  $('desk').querySelectorAll('.syl').forEach(b => b.onclick = () => say(b.dataset.mora));
+  bubble(f); await sayWord(f); if (!alive()) return;
+  document.querySelectorAll('.syl').forEach(s => s.classList.add('shown')); // no voice: cards still arrive
+  await wait(500);
 }
 
 async function flow() {
