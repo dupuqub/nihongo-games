@@ -67,10 +67,10 @@ body{background:#5c3b24;color:var(--ink);font-family:"Zen Maru Gothic",system-ui
 
 /* ---- Desk ---- */
 #desk{flex:1;min-height:0;overflow:auto;padding:18px max(4vw,14px) calc(18px + env(safe-area-inset-bottom));
-  background:repeating-linear-gradient(92deg,#0000 0 22px,#ffffff08 22px 23px,#0000 23px 61px,#00000010 61px 62px),linear-gradient(#a8703f,#8a5733 30%,#6f4428);
+  background:repeating-linear-gradient(0deg,#0000 0 46px,#3f6b3a55 46px 50px),repeating-linear-gradient(90deg,#0000 0 92px,#3f6b3a44 92px 96px),linear-gradient(#c9cf8e,#b7bf7d);
   box-shadow:inset 0 10px 14px -8px #0008}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-.card{background:var(--paper);border-radius:14px;box-shadow:0 4px 0 #d9ccb0,0 8px 14px #0004;border:0;cursor:pointer;font:inherit;color:inherit;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.card{background:#fffdf6;border-radius:14px;box-shadow:0 4px 0 #d9ccb0,0 8px 14px #0004;border:0;cursor:pointer;font:inherit;color:inherit;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .card:active{transform:translateY(2px);box-shadow:0 2px 0 #d9ccb0,0 4px 8px #0004}
 .pic{width:min(38vw,150px);height:min(42vw,166px);font-size:min(17vw,72px)}
 .pic.glow{box-shadow:0 0 0 4px #fff59a,0 0 30px 8px #fff59acc,0 8px 14px #0004}
@@ -164,8 +164,8 @@ body.themed{font-family:"Klee One","Zen Maru Gothic",system-ui,sans-serif}
 /* ---- Handheld shell: the phone is a 90s Japanese handheld. Screen on top,
    controls below (vertical); screen in the middle, controls at the sides
    (horizontal). Pixel-art world inside; kana cards stay crisp hi-res. ---- */
-body{background:#241f2e}
-#shell{height:100dvh;display:flex;flex-direction:column;background:linear-gradient(160deg,#4a4266,#332c4a 60%,#2a2440);padding:10px;gap:8px}
+body{background:#e9dfc9}
+#shell{height:100dvh;display:flex;flex-direction:column;background:linear-gradient(160deg,#f7f0dd,#efe4cb 60%,#e6d9bc);padding:12px;gap:8px;border-radius:28px;box-shadow:inset 0 2px 0 #fffdf4,inset 0 -6px 14px #cbbd97}
 #screen{flex:1;min-height:0;background:#111;border-radius:18px;padding:8px;box-shadow:inset 0 0 0 3px #000,0 4px 14px #0008;perspective:900px}
 #app{height:100%;border-radius:12px}
 #roomBox{transition:transform .45s ease;transform-origin:50% 80%}
@@ -173,20 +173,20 @@ body{background:#241f2e}
 .syl,#bubble{image-rendering:auto}
 .card.focused{outline:4px solid #ffd94d;outline-offset:2px}
 #controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 6px calc(4px + env(safe-area-inset-bottom))}
-#pad{position:relative;width:118px;height:118px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a5178,#37304f 70%);box-shadow:0 5px 0 #1d1930,0 8px 16px #0007;border:0;cursor:pointer;touch-action:none}
-#pad::before,#pad::after{content:"";position:absolute;background:#ffffff14;border-radius:6px;left:50%;top:50%}
+#pad{position:relative;width:124px;height:124px;flex:none;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fdfcf8,#e3e0d6 65%,#cfccc0);box-shadow:0 5px 0 #b9b29c,0 9px 16px #0004,inset 0 0 0 6px #d8d4c6;border:0;cursor:pointer;touch-action:none}
+#pad::before,#pad::after{content:"";position:absolute;background:#00000010;border-radius:6px;left:50%;top:50%}
 #pad::before{width:26px;height:86px;transform:translate(-50%,-50%)}
 #pad::after{width:86px;height:26px;transform:translate(-50%,-50%)}
 #pad:active{transform:translateY(2px)}
 #abcd{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);flex:none}
 .ab{width:52px;height:52px;border-radius:50%;border:0;font:700 19px system-ui,sans-serif;color:#fff;cursor:pointer;box-shadow:0 5px 0 #0007,0 8px 14px #0006}
 .ab:active{transform:translateY(3px);box-shadow:0 2px 0 #0007}
-#btnA{grid-area:1/2;background:#d6382d}#btnB{grid-area:2/3;background:#e8a13a}
-#btnC{grid-area:3/2;background:#2f9e44}#btnD{grid-area:2/1;background:#3a6fd8}
+#btnA{grid-area:1/2;background:radial-gradient(circle at 35% 30%,#ff7a6b,#e23b2e 70%)}#btnB{grid-area:2/1;background:radial-gradient(circle at 35% 30%,#ffd94d,#f0b41c 70%)}
+#btnC{grid-area:2/3;background:radial-gradient(circle at 35% 30%,#2fc4a7,#0d9488 70%)}#btnD{grid-area:3/2;background:radial-gradient(circle at 35% 30%,#5b8cff,#2f56d8 70%)}
 #selstart{display:flex;flex-direction:column;gap:10px;align-items:center}
-.ss{border:0;border-radius:999px;background:#241f38;color:#cfc7e8;font:700 11px system-ui,sans-serif;letter-spacing:1px;padding:9px 16px;cursor:pointer;box-shadow:0 3px 0 #14101f;transform:rotate(-8deg)}
+.ss{border:0;border-radius:999px;background:#232a3d;color:#f2ead2;font:700 11px system-ui,sans-serif;letter-spacing:1px;padding:9px 16px;cursor:pointer;box-shadow:0 3px 0 #14101f;transform:rotate(-8deg)}
 .ss:active{transform:rotate(-8deg) translateY(2px)}
-.lr{position:absolute;top:2px;z-index:20;border:0;border-radius:0 0 12px 12px;background:#241f38;color:#cfc7e8;font:700 13px system-ui,sans-serif;padding:7px 22px;cursor:pointer}
+.lr{position:absolute;top:2px;z-index:20;border:0;border-radius:0 0 12px 12px;background:#e2d6b8;color:#6b5f43;font:700 13px system-ui,sans-serif;padding:7px 22px;cursor:pointer}
 #btnL{left:26px}#btnR{right:26px}
 @media (orientation:landscape) and (max-height:600px){
   #shell{flex-direction:row;align-items:stretch}
@@ -245,8 +245,9 @@ const { room, tree, BUDDIES, timeOfDay, japanHour, themedRoom, themedTree, theme
 const T = '../themes/picturebook/';
 let themed = false;
 async function loadTheme() {
-  try { const r = await fetch(T + 'theme.json'); if (!r.ok) throw 0; await r.json(); themed = true; document.body.classList.add('themed'); }
-  catch { themed = false; }
+  // Picturebook presentation abandoned (Joe, 2026-12-19): the pixel-art mockup
+  // is the product. Old theme code/assets remain in the repo unused.
+  themed = false;
 }
 // File name of a word's picture: its Tokyo romaji without long-vowel marks or "?" (taiyō → taiyo).
 const fileOf = w => w.romaji.replace(/[?？]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');

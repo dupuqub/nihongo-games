@@ -101,6 +101,23 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 - A flick-keyboard game (Japanese phone keyboard feel: tap and drag for a/i/u/e/o, with dakuten/handakuten). Minimal.
 - Kanji currently use one beginner reading each; multiple readings could come later.
 
+## Mado: the mockup is the product (Joe, 2026-12-19) — old ideas abandoned
+- Abandon the old ideas. Mado evolved; Mado is something else now. The approved
+  handheld mockups (90s pixel-art room, green pictogram character, crisp
+  high-definition kana cards, cream handheld, light analog pad, A red / B yellow /
+  C teal / D blue diamond, SELECT/START) ARE the project. Do not preserve or
+  revive the picturebook painted presentation as a fallback identity; old
+  art/theme code may remain in the repo unused, but the live experience is the
+  mockup. Joe called the picturebook-in-a-shell version "horrível".
+- Spirit of the thing: exploring the environment with the child, walking through
+  the house, seeing things. Cards are there to help, but the environment is
+  released as if born without names on things: unnamed world first, names arrive
+  through encounter and cards. It does not need to be the house first, does not
+  need to be anything fixed.
+- Environments are regulatable; each scene has a purpose; scenes can have
+  different sizes depending on purpose; everything mutable and administrable.
+  Scene = purpose-sized place, not a fixed room template.
+
 ## Mado capítulo 2 (beginning arc, in progress)
 - First time is a silent toy table: no written text, tap a buddy to bring it forward,
   tap again to confirm (`buddyDecided`); tap the table to put it back unsaved.
@@ -130,7 +147,7 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   for box-3+ words rotating build / starts-with / read-without-voice / confusable
   contrast. First words now arrive あめ → いぬ → うみ (あ・い・う), not by cluster.
 - Next slice: scene-graph JSON + map nodes (room first), lateral-tool unlocks by
-  mastery; painted pictures for the new words (emoji fallback until then).
+  mastery; pixel-art pictures for new words (emoji fallback until then, cards stay crisp).
 - How to test: serve the repo root (`python3 -m http.server`), open `mado/` headless
   (Playwright) at phone (390×844) and desktop (1280×800). New profile: desk text is empty,
   3 toys; tap one (comes forward), tap the table (nothing saved in `mado-v2`), tap twice
