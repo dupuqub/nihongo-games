@@ -237,7 +237,7 @@ function cleanState(v) {
   const words = {};
   if (v.words && typeof v.words === 'object' && !Array.isArray(v.words))
     for (const [k, s] of Object.entries(v.words).slice(0, 5000)) { const w = cleanWord(s); if (w) words[k] = w; }
-  return { buddy, buddyDecided: !!buddy && v.buddyDecided !== false, // a buddy from before the lock counts as decided
+  return { buddy, buddyDecided: !!buddy && v.buddyDecided !== false, // a buddy from before the ceremony counts as decided
     home: ['tokyo', 'osaka'].includes(v.home) ? v.home : null,
     romaji: v.romaji === true, words,
     pace: clamp(Math.round(num(v.pace, DEFAULTS.pace)), 4, 12),
@@ -457,7 +457,8 @@ function showIdle() {
 }
 
 // First time: toys on the table, no written text at all. Tap a toy and it comes
-// forward while the others fade; tap it again and the choice is locked for good.
+// forward while the others fade; tap it again to confirm. The ceremony only makes
+// clear that a choice is being made now — it is not a lock: settings can change it later.
 // Tapping the table puts it back — nothing is saved until the second tap.
 // Then the same, silently, for the two windows (Tokyo / Osaka).
 function showFirstTime() {
@@ -482,7 +483,7 @@ function showFirstTime() {
       if (stage === 'buddy') say(BUDDIES[picked].label);
       return;
     }
-    // Second tap: locked. The gear never offers a swap after this; only a full reset does.
+    // Second tap: chosen. Decided, not locked — the gear can change it any time.
     $('desk').onclick = null;
     if (stage === 'buddy') { state.buddy = picked; state.buddyDecided = true; save(); drawRoom(); showFirstTime(); }
     else { state.home = picked; save(); showIdle(); say(greeting().kana); }
@@ -524,9 +525,10 @@ function showSettings(firstTime = false) {
   bubble(null); $('gear').hidden = true; $('book').hidden = true; $('back').hidden = firstTime;
   drawRoom();
   const homes = [['tokyo', 'とうきょう'], ['osaka', 'おおさか']];
-  // The buddy was chosen on the toy table and is locked: settings only show it.
+  // The buddy was chosen on the toy table, but the choice is not a prison:
+  // settings offer all three buddies, same as the two windows below.
   $('desk').innerHTML = `
-    <div class="row"><div class="card choice" aria-pressed="true">${miniBuddy(state.buddy || 'kabutomushi')}<span>${BUDDIES[state.buddy || 'kabutomushi'].label}</span></div></div>
+    <div class="row">${Object.keys(BUDDIES).map(id => `<button class="card choice" data-buddy="${id}" aria-pressed="${state.buddy === id}">${miniBuddy(id)}<span>${BUDDIES[id].label}</span></button>`).join('')}</div>
     <div class="label">🏠</div>
     <div class="row">${homes.map(([id, name]) => `<button class="card home" data-home="${id}" aria-pressed="${state.home === id}" style="${state.home === id ? 'box-shadow:0 0 0 4px var(--red),0 8px 14px #0004' : ''}">${themed ? `<img src="${T}ui/home-${id}.png" alt="">` : room({ home: id, buddySvg: '' })}<span style="font-size:14px">${name}</span></button>`).join('')}</div>
     <div class="row" style="margin-top:16px">
@@ -540,7 +542,7 @@ function showSettings(firstTime = false) {
     ${firstTime ? `<button class="card go" id="go" ${state.buddy && state.home ? '' : 'disabled style="opacity:.4"'}>▶</button>` : ''}`;
   $('desk').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (false) {}
+    if (b.dataset.buddy) { state.buddy = b.dataset.buddy; state.buddyDecided = true; save(); showSettings(firstTime); }
     else if (b.dataset.home) { state.home = b.dataset.home; save(); showSettings(firstTime); }
     else if (b.id === 'romaji') { state.romaji = !state.romaji; save(); showSettings(firstTime); }
     else if (b.id === 'test') { say('こんにちは'); setTimeout(() => { if ($('voiceNote')) $('voiceNote').hidden = Sound.hasJapaneseVoice(); }, 400); }

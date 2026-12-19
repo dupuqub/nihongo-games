@@ -103,9 +103,11 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 
 ## Mado capítulo 2 (beginning arc, in progress)
 - First time is a silent toy table: no written text, tap a buddy to bring it forward,
-  tap again to lock it (`buddyDecided`); tap the table to put it back unsaved.
-  Then the two windows, same way. Settings never swap a locked buddy; only reset does.
-  A buddy saved before the lock counts as decided.
+  tap again to confirm (`buddyDecided`); tap the table to put it back unsaved.
+  Then the two windows, same way. The ceremony only makes clear that a choice is
+  being made now — decided is not locked (Joe, 2026-12-19): settings offer all
+  three buddies and both windows, changeable any time. A buddy saved before the
+  ceremony counts as decided.
 - Syllable cards appear under a new word in voice rhythm (tap one to hear that mora);
   voiced kana show their plain base small above (こ → ご): dakuten/handakuten arrive
   later in the arc as a transformation of a known card, not as a separate alphabet.
@@ -116,7 +118,7 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   ごめん (bow), りんごをたべる (を), onomatopoeia (ぱちぱち etc.), twin cards をヲ・ぢヂ・づヅ.
 - Katakana gaps close with drawable loanwords in the existing clusters (イルカ, オレンジ…).
   ユ is still open (only stylistic ユキ or long ユニフォーム) — Joe's call, not yet made.
-- Done in this slice: zero-text selection + lock, syllable cards, greeting ritual,
+- Done in this slice: zero-text selection ceremony (decided, not locked), syllable cards, greeting ritual,
   pictogram scenes (ごめん, を, onomatopoeia, twins), katakana levy, dakuten-as-transformation.
 - Next slice: kana exercises inside the flow (build a known word from its syllable cards,
   then "which word starts with り", then read without voice; per-kana memory);
@@ -136,7 +138,7 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   a new word is saved when met, not only after answering; reset confirm ignores a
   frantic double-tap (<700 ms) and the armed state expires in 4 s. Chaos clicking,
   drag, rotate, reload mid-selection/confirmation, back/forward, quota exhaustion,
-  weather-cache and `?time`/`?weather` markup: no stuck state, no lock bypass.
+  weather-cache and `?time`/`?weather` markup: no stuck state.
 - License audit (2026-12-19): Open-Meteo attribution (CC BY 4.0) now in settings +
   README; Google Fonts (Zen Maru Gothic, Klee One, Inter — SIL OFL) listed in README.
   Art provenance (answered by Joe, 2026-12-19): the picturebook art in `themes/` is
