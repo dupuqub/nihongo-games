@@ -7,59 +7,62 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#fbf7ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#efe4cb">
 <meta name="apple-mobile-web-app-title" content="Nihongo">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Nihongo games</title>
+<title>Nihongo handheld</title>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/handheld.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#16130f);--ink:light-dark(#1d1a16,#f3ede2);--soft:light-dark(#6d655a,#a99f90);--card:light-dark(#fff,#221e18);--line:light-dark(#e6ddcd,#3a332a);--red:#d6382d}
+:root{--bg:#fbf7ef;--ink:#1d1a16;--soft:#6d655a;--card:#fff;--line:#e6ddcd;--red:#d6382d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding:40px max(5vw,16px)}
-main{max-width:720px;margin:0 auto;position:relative}
-h1{font:700 44px/1.05 "Zen Maru Gothic",sans-serif;margin:0 0 28px;padding-right:56px}
-.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-a.game{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
-a.game:hover{border-color:var(--ink)}
-.glyph{font:700 56px/1 "Zen Maru Gothic",sans-serif;color:var(--red)}
-.glyph img{width:100%;max-width:220px;aspect-ratio:4/3;object-fit:contain;display:block}
-.game b{display:block;margin-top:12px;font-size:18px}
-.game span{color:var(--soft);font-size:14px}
+body{font:16px/1.5 Inter,system-ui,sans-serif}
+main{position:relative}
+h1{font:700 34px/1.05 "Zen Maru Gothic",sans-serif;margin:0 0 4px;padding-right:56px}
+.sub{color:var(--soft);margin:0 0 18px;font-size:14px}
+.carts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+a.cart{display:block;text-decoration:none;color:inherit;background:var(--card);border:2px solid var(--line);border-bottom-width:8px;border-radius:16px 16px 20px 20px;padding:16px 14px 14px}
+a.cart:hover{border-color:var(--ink)}
+.glyph{font:700 48px/1.1 "Zen Maru Gothic",sans-serif;color:var(--red)}
+.cart b{display:block;margin-top:8px;font-size:17px}
+.cart span{color:var(--soft);font-size:13px}
+.hint{color:var(--soft);font-size:13px;text-align:center;margin:18px 0 0}
 </style>
 </head>
-<body>
+<body data-home="./">
 <main>
-  <h1>Nihongo games</h1>
-  <div style="position:absolute;top:16px;right:0"><span data-snd></span></div>
-  <div class="games">
-    <a class="game" href="kana/">
-      <div class="glyph"><img src="themes/picturebook/ui/game-kana.png" alt="" onerror="this.replaceWith('ア あ')"></div>
+  <h1>Nihongo</h1>
+  <p class="sub">Pick a cartridge.</p>
+  <div style="position:absolute;top:2px;right:0"><span data-snd></span></div>
+  <div class="carts">
+    <a class="cart" href="kana/">
+      <div class="glyph">ア あ</div>
       <b>Kana trainer</b>
       <span>Katakana and hiragana, remembers what you missed.</span>
     </a>
-    <a class="game" href="kanji/">
-      <div class="glyph"><img src="themes/picturebook/ui/game-kanji.png" alt="" onerror="this.replaceWith('漢字')"></div>
+    <a class="cart" href="kanji/">
+      <div class="glyph">漢字</div>
       <b>Kanji trainer</b>
       <span>JLPT N5 by chapter. Pick the reading or the meaning.</span>
     </a>
-    <a class="game" href="kanji-draw/">
-      <div class="glyph"><img src="themes/picturebook/ui/game-draw.png" alt="" onerror="this.replaceWith('書')"></div>
+    <a class="cart" href="kanji-draw/">
+      <div class="glyph">書</div>
       <b>Kanji drawing</b>
       <span>Draw N5 kanji from memory, checked stroke by stroke.</span>
     </a>
-    <a class="game" href="mado/">
-      <div class="glyph"><img src="themes/picturebook/ui/game-mado.png" alt="" onerror="this.replaceWith('窓')"></div>
+    <a class="cart" href="mado/">
+      <div class="glyph">窓</div>
       <b>Mado</b>
-      <span>Learn like a kid: no English, just pictures and sounds. A tree outside your window grows with what you know.</span>
+      <span>Learn like a kid: no English, just pictures and sounds.</span>
     </a>
   </div>
+  <p class="hint">Pad moves · A opens · B back</p>
 </main>
 <script src="shared/sound.js"></script>
 <script>
-// Speaker button in the header: tap = mute, hold = volume.
 document.querySelectorAll('[data-snd]').forEach(el => el.replaceWith(Sound.button()));
 </script>
+<script src="shared/handheld.js"></script>
 </body>
 </html>

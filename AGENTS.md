@@ -9,8 +9,9 @@ No build step, no framework, no server. Progress lives in `localStorage`.
 
 ## Layout
 ```
-index.html          Home page: a card per game.
+index.html          Handheld home screen: one cartridge per game (Mado last).
 shared/style.css    Look shared by every game (colors, buttons, heat map, play layout).
+shared/handheld.css + shared/handheld.js   The device shell (below).
 shared/sound.js     Sound for every game: Sound.say(japanese) uses the phone voice; Sound.fx.right/soft/done/grow are tones. Sound.button() = header speaker button on every page: tap mutes, hold opens a volume slider (saved).
 kana/index.html     Kana trainer (hiragana / katakana).
 kanji/index.html    Kanji trainer (game logic).
@@ -100,6 +101,24 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
 - Kanji N4 and N3 data (buttons exist, marked "soon"; add to `kanji/data.js`).
 - A flick-keyboard game (Japanese phone keyboard feel: tap and drag for a/i/u/e/o, with dakuten/handakuten). Minimal.
 - Kanji currently use one beginner reading each; multiple readings could come later.
+
+## The handheld is the app (Joe, 2026-12-19)
+- The handheld device is the whole application. Every tool is a cartridge of
+  the device: kana, kanji, kanji-draw (Kanji Writer) and Mado — Mado is one
+  little game of the device, not a separate site.
+- Root `index.html` is the console home screen: cream shell, light analog
+  pad with subtle D-pad cross, A red / B yellow / C teal / D blue diamond,
+  navy SELECT/START, vertical (screen top, controls below) and horizontal
+  (screen middle, controls at sides), matching the approved mockup.
+  Cartridges are selectable by touch, analog pad and ABCD.
+- `shared/handheld.css` + `shared/handheld.js` shell the home screen and
+  each tool page: existing content is wrapped into the device screen
+  untouched (logic/state/ids preserved). Controls: pad moves the focus
+  ring, A/START confirms, B back, C/D cycle focus, SELECT = home.
+  Keyboard: arrows, A B C D, Enter, Escape. New tools get the shell by
+  linking both shared files (script last in body) and a cartridge card.
+- Mado keeps its own shell (same design) and its pixel-art presentation;
+  do not double-shell it.
 
 ## Mado: the mockup is the product (Joe, 2026-12-19) — old ideas abandoned
 - Abandon the old ideas. Mado evolved; Mado is something else now. The approved

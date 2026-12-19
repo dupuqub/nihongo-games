@@ -1,0 +1,39 @@
+/* The handheld IS the app (Joe, 2026-12-19). Every tool is a cartridge of
+   the device: cream shell, light analog pad with a subtle D-pad cross,
+   A red / B yellow / C teal / D blue diamond, navy SELECT/START.
+   Vertical: screen on top, controls below. Horizontal: screen in the
+   middle, controls at the sides. Mado keeps its own shell (same design);
+   this file shells the home screen and the other cartridges.
+   Content inside the screen keeps its own logic and look, on paper. */
+body.hh{margin:0;padding:0;background:#e9dfc9;overflow:hidden}
+.hh-shell{height:100dvh;display:flex;flex-direction:column;background:linear-gradient(160deg,#f7f0dd,#efe4cb 60%,#e6d9bc);padding:12px;gap:8px;border-radius:28px;box-shadow:inset 0 2px 0 #fffdf4,inset 0 -6px 14px #cbbd97;position:relative}
+.hh-screen{flex:1;min-height:0;background:#111;border-radius:18px;padding:8px;box-shadow:inset 0 0 0 3px #000,0 4px 14px #0008;display:flex}
+.hh-viewport{flex:1;min-height:0;overflow:auto;border-radius:12px;background:var(--bg,#fbf7ef);color:var(--ink,#1d1a16);padding:18px max(4vw,14px) 28px;-webkit-overflow-scrolling:touch}
+.hh-viewport main{width:100%;max-width:520px;margin:0 auto}
+.hh-viewport #play:not([hidden]){min-height:calc(100% - 8px)}
+.hh-focus{outline:4px solid #ffd94d!important;outline-offset:2px}
+.hh-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 6px calc(4px + env(safe-area-inset-bottom))}
+.hh-pad{position:relative;width:124px;height:124px;flex:none;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fdfcf8,#e3e0d6 65%,#cfccc0);box-shadow:0 5px 0 #b9b29c,0 9px 16px #0004,inset 0 0 0 6px #d8d4c6;border:0;cursor:pointer;touch-action:none}
+.hh-pad::before,.hh-pad::after{content:"";position:absolute;background:#00000010;border-radius:6px;left:50%;top:50%}
+.hh-pad::before{width:26px;height:86px;transform:translate(-50%,-50%)}
+.hh-pad::after{width:86px;height:26px;transform:translate(-50%,-50%)}
+.hh-pad:active{transform:translateY(2px)}
+.hh-abcd{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);flex:none}
+.hh-ab{width:52px;height:52px;border-radius:50%;border:0;font:700 19px system-ui,sans-serif;color:#fff;cursor:pointer;box-shadow:0 5px 0 #0007,0 8px 14px #0006}
+.hh-ab:active{transform:translateY(3px);box-shadow:0 2px 0 #0007}
+.hh-a{grid-area:1/2;background:radial-gradient(circle at 35% 30%,#ff7a6b,#e23b2e 70%)}
+.hh-b{grid-area:2/1;background:radial-gradient(circle at 35% 30%,#ffd94d,#f0b41c 70%)}
+.hh-c{grid-area:2/3;background:radial-gradient(circle at 35% 30%,#2fc4a7,#0d9488 70%)}
+.hh-d{grid-area:3/2;background:radial-gradient(circle at 35% 30%,#5b8cff,#2f56d8 70%)}
+.hh-selstart{display:flex;flex-direction:column;gap:10px;align-items:center}
+.hh-ss{border:0;border-radius:999px;background:#232a3d;color:#f2ead2;font:700 11px system-ui,sans-serif;letter-spacing:1px;padding:9px 16px;cursor:pointer;box-shadow:0 3px 0 #14101f;transform:rotate(-8deg)}
+.hh-ss:active{transform:rotate(-8deg) translateY(2px)}
+@media (orientation:landscape) and (max-height:600px){
+  .hh-shell{flex-direction:row;align-items:stretch}
+  .hh-controls{display:contents}
+  .hh-pad{align-self:center;order:-1}
+  .hh-abcd{align-self:center}
+  .hh-selstart{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);flex-direction:row;z-index:20}
+  .hh-screen{order:0}
+}
+@media (prefers-reduced-motion:reduce){.hh-shell *{animation:none!important}}
