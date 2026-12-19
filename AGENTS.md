@@ -119,6 +119,10 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   linking both shared files (script last in body) and a cartridge card.
 - Mado keeps its own shell (same design) and its pixel-art presentation;
   do not double-shell it.
+- Device/app name and logo: **ポケット (Poketo, pocket)**, printed on the
+  cream shell in both orientations, home title and manifest. Everything is
+  Poketo (Joe, 2026-12-19). 遅咲き (osozaki, late blooming / late bloomer)
+  is documented as the late-bloom concept/name candidate, not printed.
 
 ## Mado: the mockup is the product (Joe, 2026-12-19) — old ideas abandoned
 - Abandon the old ideas. Mado evolved; Mado is something else now. The approved

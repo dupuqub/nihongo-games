@@ -37,3 +37,5 @@ body.hh{margin:0;padding:0;background:#e9dfc9;overflow:hidden}
   .hh-screen{order:0}
 }
 @media (prefers-reduced-motion:reduce){.hh-shell *{animation:none!important}}
+.hh-brand{text-align:center;font:700 15px "Zen Maru Gothic",system-ui,sans-serif;letter-spacing:6px;color:#8a7a55;line-height:1;padding:0 0 2px}
+@media (orientation:landscape) and (max-height:600px){.hh-brand{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:20}}

@@ -1,15 +1,28 @@
 {
-  "name": "Nihongo games",
-  "short_name": "Nihongo",
-  "description": "Small games for learning Japanese: kana, kanji and kanji drawing.",
+  "name": "ポケット Poketo",
+  "short_name": "ポケット",
+  "description": "Poketo: a little handheld for learning Japanese — kana, kanji, drawing and Mado cartridges.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fbf7ef",
-  "theme_color": "#fbf7ef",
+  "background_color": "#efe4cb",
+  "theme_color": "#efe4cb",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

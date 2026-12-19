@@ -172,6 +172,8 @@ body{background:#e9dfc9}
 .themed #roomBox img,.themed .pic img{image-rendering:pixelated}
 .syl,#bubble{image-rendering:auto}
 .card.focused{outline:4px solid #ffd94d;outline-offset:2px}
+.hh-brand{text-align:center;font:700 15px "Zen Maru Gothic",system-ui,sans-serif;letter-spacing:6px;color:#8a7a55;line-height:1}
+@media (orientation:landscape) and (max-height:600px){.hh-brand{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:20}}
 #controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 6px calc(4px + env(safe-area-inset-bottom))}
 #pad{position:relative;width:124px;height:124px;flex:none;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fdfcf8,#e3e0d6 65%,#cfccc0);box-shadow:0 5px 0 #b9b29c,0 9px 16px #0004,inset 0 0 0 6px #d8d4c6;border:0;cursor:pointer;touch-action:none}
 #pad::before,#pad::after{content:"";position:absolute;background:#00000010;border-radius:6px;left:50%;top:50%}
@@ -215,6 +217,7 @@ body{background:#e9dfc9}
   <div id="overlay" hidden></div>
 </div>
 </div>
+<div class="hh-brand" aria-label="Poketo">ポケット</div>
 <div id="controls">
   <button id="pad" aria-label="direction pad"></button>
   <div id="selstart">

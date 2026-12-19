@@ -24,7 +24,8 @@
     '<button class="hh-ab hh-b" data-hh="b" aria-label="B">B</button>' +
     '<button class="hh-ab hh-c" data-hh="c" aria-label="C">C</button>' +
     '<button class="hh-ab hh-d" data-hh="d" aria-label="D">D</button></div>';
-  shell.appendChild(screen); shell.appendChild(controls);
+  var brand=document.createElement('div');brand.className='hh-brand';brand.textContent='\u30dd\u30b1\u30c3\u30c8';brand.setAttribute('aria-label','Poketo');
+  shell.appendChild(screen); shell.appendChild(brand); shell.appendChild(controls);
   document.body.appendChild(shell);
   document.body.classList.add('hh');
 
