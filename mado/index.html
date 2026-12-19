@@ -160,10 +160,50 @@ body.themed{font-family:"Klee One","Zen Maru Gothic",system-ui,sans-serif}
 /* Bird strips: 4 frames, stepped. */
 .strip{animation:strip .5s steps(4) infinite}
 @keyframes strip{to{transform:translateX(-384px)}}
+
+/* ---- Handheld shell: the phone is a 90s Japanese handheld. Screen on top,
+   controls below (vertical); screen in the middle, controls at the sides
+   (horizontal). Pixel-art world inside; kana cards stay crisp hi-res. ---- */
+body{background:#241f2e}
+#shell{height:100dvh;display:flex;flex-direction:column;background:linear-gradient(160deg,#4a4266,#332c4a 60%,#2a2440);padding:10px;gap:8px}
+#screen{flex:1;min-height:0;background:#111;border-radius:18px;padding:8px;box-shadow:inset 0 0 0 3px #000,0 4px 14px #0008;perspective:900px}
+#app{height:100%;border-radius:12px}
+#roomBox{transition:transform .45s ease;transform-origin:50% 80%}
+.themed #roomBox img,.themed .pic img{image-rendering:pixelated}
+.syl,#bubble{image-rendering:auto}
+.card.focused{outline:4px solid #ffd94d;outline-offset:2px}
+#controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 6px calc(4px + env(safe-area-inset-bottom))}
+#pad{position:relative;width:118px;height:118px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a5178,#37304f 70%);box-shadow:0 5px 0 #1d1930,0 8px 16px #0007;border:0;cursor:pointer;touch-action:none}
+#pad::before,#pad::after{content:"";position:absolute;background:#ffffff14;border-radius:6px;left:50%;top:50%}
+#pad::before{width:26px;height:86px;transform:translate(-50%,-50%)}
+#pad::after{width:86px;height:26px;transform:translate(-50%,-50%)}
+#pad:active{transform:translateY(2px)}
+#abcd{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);flex:none}
+.ab{width:52px;height:52px;border-radius:50%;border:0;font:700 19px system-ui,sans-serif;color:#fff;cursor:pointer;box-shadow:0 5px 0 #0007,0 8px 14px #0006}
+.ab:active{transform:translateY(3px);box-shadow:0 2px 0 #0007}
+#btnA{grid-area:1/2;background:#d6382d}#btnB{grid-area:2/3;background:#e8a13a}
+#btnC{grid-area:3/2;background:#2f9e44}#btnD{grid-area:2/1;background:#3a6fd8}
+#selstart{display:flex;flex-direction:column;gap:10px;align-items:center}
+.ss{border:0;border-radius:999px;background:#241f38;color:#cfc7e8;font:700 11px system-ui,sans-serif;letter-spacing:1px;padding:9px 16px;cursor:pointer;box-shadow:0 3px 0 #14101f;transform:rotate(-8deg)}
+.ss:active{transform:rotate(-8deg) translateY(2px)}
+.lr{position:absolute;top:2px;z-index:20;border:0;border-radius:0 0 12px 12px;background:#241f38;color:#cfc7e8;font:700 13px system-ui,sans-serif;padding:7px 22px;cursor:pointer}
+#btnL{left:26px}#btnR{right:26px}
+@media (orientation:landscape) and (max-height:600px){
+  #shell{flex-direction:row;align-items:stretch}
+  #controls{display:contents}
+  #pad{align-self:center;order:-1}
+  #abcd{align-self:center}
+  #selstart{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);flex-direction:row;z-index:20}
+  #screen{order:0}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
+<div id="shell">
+<button class="lr" id="btnL" aria-label="rotate left">L</button>
+<button class="lr" id="btnR" aria-label="rotate right">R</button>
+<div id="screen">
 <div id="app">
   <div id="roomBox"></div>
   <button class="icon" id="back" hidden aria-label="back">←</button>
@@ -173,6 +213,21 @@ body.themed{font-family:"Klee One","Zen Maru Gothic",system-ui,sans-serif}
   <div id="bubble" hidden></div>
   <div id="desk"></div>
   <div id="overlay" hidden></div>
+</div>
+</div>
+<div id="controls">
+  <button id="pad" aria-label="direction pad"></button>
+  <div id="selstart">
+    <button class="ss" id="btnSelect">SELECT</button>
+    <button class="ss" id="btnStart">START</button>
+  </div>
+  <div id="abcd">
+    <button class="ab" id="btnA" aria-label="A">A</button>
+    <button class="ab" id="btnB" aria-label="B">B</button>
+    <button class="ab" id="btnC" aria-label="C">C</button>
+    <button class="ab" id="btnD" aria-label="D">D</button>
+  </div>
+</div>
 </div>
 
 <script src="../shared/sound.js"></script>
@@ -218,7 +273,7 @@ const ALL = window.MADO_LESSONS.flatMap(l => l.words);
 //   lastSeen     ms
 // pace = turns between new words (adapts). recent = last answers (true/false).
 const KEY = 'mado-v2';
-const DEFAULTS = { buddy: null, buddyDecided: false, home: null, romaji: false, words: {}, pace: 6, recent: [], lastVisit: 0 };
+const DEFAULTS = { buddy: null, buddyDecided: false, home: null, romaji: false, words: {}, kana: {}, pace: 6, recent: [], lastVisit: 0 };
 // Saved state is user-editable, so never trust its shape: unknown buddy/home,
 // markup in pace, a string box (NaN growth → the tree recurses forever) or a
 // non-array recent must degrade to defaults, not break the room or the notebook.
@@ -237,9 +292,15 @@ function cleanState(v) {
   const words = {};
   if (v.words && typeof v.words === 'object' && !Array.isArray(v.words))
     for (const [k, s] of Object.entries(v.words).slice(0, 5000)) { const w = cleanWord(s); if (w) words[k] = w; }
+  const kana = {};
+  if (v.kana && typeof v.kana === 'object' && !Array.isArray(v.kana))
+    for (const [k, m] of Object.entries(v.kana).slice(0, 500))
+      if (m && typeof m === 'object' && !Array.isArray(m))
+        kana[k] = { seen: Math.max(0, Math.floor(num(m.seen))), right: Math.max(0, Math.floor(num(m.right))),
+          wrong: Math.max(0, Math.floor(num(m.wrong))), lastSeen: Math.max(0, num(m.lastSeen)) };
   return { buddy, buddyDecided: !!buddy && v.buddyDecided !== false, // a buddy from before the ceremony counts as decided
     home: ['tokyo', 'osaka'].includes(v.home) ? v.home : null,
-    romaji: v.romaji === true, words,
+    romaji: v.romaji === true, words, kana,
     pace: clamp(Math.round(num(v.pace, DEFAULTS.pace)), 4, 12),
     recent: Array.isArray(v.recent) ? v.recent.filter(x => typeof x === 'boolean').slice(-20) : [],
     lastVisit: Math.max(0, num(v.lastVisit)) };
@@ -414,7 +475,7 @@ function placeBubble() {
   const r = g.getBoundingClientRect(), app = $('app').getBoundingClientRect();
   const x = Math.min(Math.max(r.left + r.width / 2 - app.left, 90), app.width - 90);
   $('bubble').style.left = x + 'px';
-  $('bubble').style.top = (r.top - app.top - 10) + 'px';
+  $('bubble').style.top = Math.max(64, r.top - app.top - 10) + 'px'; // never clipped by the screen bezel (landscape)
 }
 addEventListener('resize', placeBubble);
 $('bubble').addEventListener('click', () => bubbleWord && (bubbleWord.say ? sayWord(bubbleWord) : say(bubbleWord.kana)));
@@ -580,18 +641,53 @@ function adaptPace(turn) {
   else if (a < 0.7) state.pace = Math.min(12, state.pace + 2);
 }
 
+
+// Kana-sequence curriculum: the next kana in sequence chooses the next word
+// (invisible curriculum), themes mixed so semantic sets never arrive together.
+// Plain hiragana first, dakuten/handakuten later in the arc as transformations,
+// then katakana the same way, small kana and the long mark last.
+const KANA_SEQ = [...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん',
+  ...'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ',
+  ...'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン',
+  ...'ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ',
+  ...'ゃゅょっぁぃぅぇぉャュョッァィゥェォー'];
+const themeOf = w => window.MADO_LESSONS.find(l => l.words.includes(w))?.id;
+const kanaOf = w => morae(w.kana.replace('？', '')).map(m => m[0]);
+function nextKana() {
+  const known = new Set(met().flatMap(kanaOf));
+  return KANA_SEQ.find(k => !known.has(k));
+}
+function newWord(session) {
+  const pool = notMet(); if (!pool.length) return null;
+  const target = nextKana();
+  const known = new Set(met().flatMap(kanaOf));
+  const score = w => (kanaOf(w).includes(target) ? 100 : 0)
+    - kanaOf(w).filter(k => !known.has(k)).length * 3          // i+1: few new kana at once
+    - (themeOf(w) === session?.lastTheme ? 20 : 0)            // themes mixed, no semantic set at once
+    + ((w.kind || 'art') === 'art' && !w.scene ? 5 : 0);      // drawable first, scenes when needed
+  return pool.reduce((best, w) => score(w) > score(best) ? w : best, pool[0]);
+}
+function recordKana(f, ok) {
+  for (const k of new Set(kanaOf(f))) {
+    const m = state.kana[k] ||= { seen: 0, right: 0, wrong: 0, lastSeen: 0 };
+    m.seen++; ok ? m.right++ : m.wrong++; m.lastSeen = Date.now();
+  }
+}
+// Kana that look alike get contrasted directly, once both are known.
+const CONFUSABLE = { 'ぬ':'め','め':'ぬ','る':'ろ','ろ':'る','シ':'ツ','ツ':'シ','ソ':'ン','ン':'ソ','は':'ほ','ほ':'は','き':'さ','さ':'き','わ':'ね','ね':'わ','れ':'わ','ク':'タ','タ':'ク' };
+
 function choose(session) {
   const now = Date.now();
   // Shaky = never answered right yet, or missed last time.
   const shaky = met().filter(w => state.words[w.kana].box === 0 || state.words[w.kana].lastOk === false).length;
   // A word missed a moment ago comes back first, once its turn arrives.
   // The very start: meet two words before anything can be asked.
-  if (met().length < 2 && notMet().length) return { w: notMet()[0], kind: 'new' };
+  if (met().length < 2 && notMet().length) return { w: newWord(session), kind: 'new' };
   const soon = session.soon.findIndex(s => s.at <= session.turn);
   if (soon >= 0) return { w: session.soon.splice(soon, 1)[0].w, kind: 'ask' };
   // Back after days away: warm up with familiar words before anything new.
   const warmingUp = session.turn < 6 && daysAway() > 2;
-  if (!warmingUp && notMet().length && session.sinceNew >= state.pace && shaky < 4) return { w: notMet()[0], kind: 'new' };
+  if (!warmingUp && notMet().length && session.sinceNew >= state.pace && shaky < 4) return { w: newWord(session), kind: 'new' };
   // Met only in silence and the sound is on now: let it be heard.
   if (soundOn() && session.turn % 3 === 0) {
     const silent = met().find(w => state.words[w.kana].heard === 0);
@@ -599,7 +695,7 @@ function choose(session) {
   }
   const ready = met().filter(w => w.kana !== session.last && now - state.words[w.kana].lastSeen >= WAIT_MIN[state.words[w.kana].box] * 60000);
   const pool = ready.length ? ready : met().filter(w => w.kana !== session.last);
-  if (!pool.length) return { w: notMet()[0], kind: 'new' }; // very first turns
+  if (!pool.length) return { w: newWord(session), kind: 'new' }; // very first turns
   pool.sort((a, b) => state.words[a.kana].box - state.words[b.kana].box || Math.random() - 0.5);
   return { w: pool[Math.floor(Math.random() * Math.min(3, pool.length))], kind: 'ask' };
 }
@@ -671,12 +767,35 @@ async function listen(f, alive) {
   await wait(500);
 }
 
+
+// Build the word from its syllable cards, in order. Gentle: a wrong card shakes
+// and stays; nothing is lost. Resolves true when built, false if the flow left.
+function buildExercise(f, alive) {
+  cards([f], 'glow');
+  $('desk').firstElementChild.style.minHeight = '0';
+  const mora = morae(f.kana.replace('？', ''));
+  $('desk').insertAdjacentHTML('beforeend',
+    `<div class="syllables">${shuffle([...mora]).map(m => `<button class="card syl shown" data-mora="${m}">${m}</button>`).join('')}</div>`);
+  bubble(f); sayWord(f);
+  return new Promise(resolve => {
+    let i = 0;
+    $('desk').onclick = e => {
+      if (!alive()) { $('desk').onclick = null; return resolve(false); }
+      const b = e.target.closest('.syl'); if (!b || b.disabled) return;
+      if (b.dataset.mora === mora[i]) {
+        b.disabled = true; b.classList.add('lit'); say(b.dataset.mora);
+        if (++i >= mora.length) { $('desk').onclick = null; resolve(true); }
+      } else { b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); Sound.fx.soft(); }
+    };
+  });
+}
+
 async function flow() {
   if (inFlow) return;
   inFlow = true;
   const my = ++token, alive = () => my === token;
   $('back').hidden = false; $('gear').hidden = true; $('book').hidden = true;
-  const session = { turn: 0, sinceNew: Math.floor(state.pace / 2), soon: [], last: null };
+  const session = { turn: 0, sinceNew: Math.floor(state.pace / 2), soon: [], last: null, lastTheme: null, ex: 0 };
   // Coming back wakes the tree up again.
   if (quiet > 0) { quiet = 0; updateTree(); }
   state.lastVisit = Date.now(); save();
@@ -689,7 +808,7 @@ async function flow() {
 
     if (pick.kind === 'new') {
       st = state.words[f.key] = { box: 0, right: 0, wrong: 0, heard: 0, silent: 0, slow: 0, lastSeen: Date.now() };
-      session.sinceNew = 0; save(); // met is met, even if the page closes before the answer
+      session.sinceNew = 0; session.lastTheme = themeOf(pick.w); save(); // met is met, even if the page closes before the answer
       await listen(f, alive); if (!alive()) return;
     } else if (pick.kind === 'hear') {
       await listen(f, alive); if (!alive()) return;
@@ -702,16 +821,42 @@ async function flow() {
     // Words already met come first; if there aren't enough yet, other words of that kind fill in
     // (they're only pictures, so it's fine to see one before learning its name).
     const sameKind = w => (w.kind || 'art') === f.kind && w.kana !== f.key && w.pic !== f.pic;
+    // Card exercises inside the flow, once a word is known well (box 3+), rotating:
+    // build it from syllable cards / which word starts with this kana / read it
+    // with no voice / contrast a confusable first kana. Gentle, same flow.
+    const exercise = pick.kind === 'ask' && st.box >= 3 && session.turn % 3 === 2
+      ? ['build', 'starts', 'read', 'contrast'][session.ex++ % 4] : null;
+    if (exercise === 'build') {
+      const built = await buildExercise(f, alive);
+      if (!alive()) return;
+      if (built) {
+        st.right++; st.heard += soundOn() ? 1 : 0; st.silent += soundOn() ? 0 : 1;
+        st.lastSeen = Date.now(); st.lastOk = true;
+        recordKana(f, true); cheer(); Sound.fx.right();
+        state.recent = [...state.recent, true].slice(-20);
+        adaptPace(session.turn + 1); save(); await wait(700);
+      }
+      session.last = f.key; session.turn++; session.sinceNew++; updateTree();
+      continue;
+    }
     const metOthers = shuffle(met().filter(sameKind));
     const fill = shuffle(ALL.filter(w => sameKind(w) && !metOthers.includes(w)));
-    const others = [...metOthers, ...fill].slice(0, n - 1).map(form);
+    let others = [...metOthers, ...fill].slice(0, n - 1).map(form);
+    if (exercise === 'contrast') { // a word starting with the look-alike kana, if met
+      const look = met().find(w => sameKind(w) && kanaOf(w)[0] === CONFUSABLE[kanaOf(f)[0]]);
+      if (look) others = [form(look), ...others.filter(o => o.key !== look.kana)].slice(0, n - 1);
+    }
     if (!others.length) { session.turn++; session.sinceNew++; await wait(0); continue; } // nothing to compare with
-    cards(shuffle([f, ...others])); bubble(f, true); sayWord(f);
+    cards(shuffle([f, ...others]));
+    if (exercise === 'starts') { const first = morae(f.kana)[0]; bubble({ kana: first, romaji: '', say: first }, true); say(first); }
+    else if (exercise === 'read') bubble(f, true); // read it yourself: no voice
+    else { bubble(f, true); sayWord(f); }
     const asked = performance.now();
     const picked = await tapCard(my);
     if (!alive()) return;
     const ok = picked.dataset.k === f.key;
     const slow = performance.now() - asked > SLOW_MS;
+    recordKana(f, ok);
 
     // A right answer only moves a word up if enough time passed since you last saw it
     // (spaced repetition). Answering the same word again a minute later still helps, but doesn't count twice.
@@ -741,6 +886,55 @@ async function flow() {
     updateTree();
   }
 }
+
+
+// ================= HANDHELD CONTROLS =================
+// A B C D pick the cards on the desk (one button per card, in reading order);
+// the analog pad moves a focus ring between them and A confirms the focused
+// card when no card order applies. SELECT = notebook, START = play / back.
+// L/R rotate the diorama through its 4 fixed angles.
+let angle = 1;
+const ANGLES = [-18, -6, 6, 18];
+function rotateRoom(d) {
+  angle = (angle + d + 4) % 4;
+  $('roomBox').style.transform = `rotateY(${ANGLES[angle]}deg)`;
+}
+$('btnL').onclick = () => rotateRoom(-1);
+$('btnR').onclick = () => rotateRoom(1);
+const deskCards = () => [...document.querySelectorAll('#desk .pic, #desk .toy, #desk .choice, #desk .home, #desk .go, #desk .toggle')].filter(el => el.offsetParent !== null);
+let focusIdx = -1;
+function moveFocus(d) {
+  const cards = deskCards(); if (!cards.length) return;
+  focusIdx = ((focusIdx < 0 ? 0 : focusIdx + d) % cards.length + cards.length) % cards.length;
+  cards.forEach((c, i) => c.classList.toggle('focused', i === focusIdx));
+}
+function pressCard(i) {
+  const cards = deskCards();
+  const target = cards[i] || cards[focusIdx];
+  if (target) target.click();
+}
+['btnA','btnB','btnC','btnD'].forEach((id, i) => $(id).onclick = () => pressCard(i));
+$('pad').addEventListener('pointerdown', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  if (Math.abs(dx) < 14 && Math.abs(dy) < 14) return pressCard(-1); // center = confirm focused
+  moveFocus(Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : Math.sign(dy) * 2);
+});
+$('btnSelect').onclick = () => { if (!$('book').hidden) showNotebook(); };
+$('btnStart').onclick = () => {
+  if ($('play')) $('play').click();
+  else if (!$('back').hidden) $('back').click();
+};
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft') moveFocus(-1);
+  else if (k === 'arrowright') moveFocus(1);
+  else if (k === 'arrowup') moveFocus(-2);
+  else if (k === 'arrowdown') moveFocus(2);
+  else if ('abcd'.includes(k)) pressCard('abcd'.indexOf(k));
+  else if (k === 'q') rotateRoom(-1);
+  else if (k === 'e') rotateRoom(1);
+});
 
 state.lastVisit ||= 0;
 loadTheme().then(() => {

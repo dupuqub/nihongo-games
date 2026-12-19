@@ -120,14 +120,20 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   ユ is still open (only stylistic ユキ or long ユニフォーム) — Joe's call, not yet made.
 - Done in this slice: zero-text selection ceremony (decided, not locked), syllable cards, greeting ritual,
   pictogram scenes (ごめん, を, onomatopoeia, twins), katakana levy, dakuten-as-transformation.
-- Next slice: kana exercises inside the flow (build a known word from its syllable cards,
-  then "which word starts with り", then read without voice; per-kana memory);
-  decide ユ; painted pictures for the new words (emoji fallback until then).
+- Done next: handheld shell (vertical/horizontal, analog pad with D-pad cross,
+  A B C D diamond wired to cards, SELECT=notebook, START=play/back, L/R rotate the
+  room through 4 fixed angles; pixelated world art, crisp kana cards) and the
+  kana-sequence curriculum (`KANA_SEQ`/`newWord`: next kana picks the next word,
+  themes mixed, i+1), per-kana metrics (`state.kana`), card exercises in the flow
+  for box-3+ words rotating build / starts-with / read-without-voice / confusable
+  contrast. First words now arrive あめ → いぬ → うみ (あ・い・う), not by cluster.
+- Next slice: scene-graph JSON + map nodes (room first), lateral-tool unlocks by
+  mastery, decide ユ; painted pictures for the new words (emoji fallback until then).
 - How to test: serve the repo root (`python3 -m http.server`), open `mado/` headless
   (Playwright) at phone (390×844) and desktop (1280×800). New profile: desk text is empty,
   3 toys; tap one (comes forward), tap the table (nothing saved in `mado-v2`), tap twice
   (buddy + `buddyDecided` saved), pick a window the same way, greeting bubble shows.
-  Gear must offer no buddy swap. Play: new word shows syllable cards under the picture
+  Gear offers buddy/window swap (decided, not locked). Play: new word shows syllable cards under the picture
   (り・ん・ご, with こ small above ご). No page errors (font/weather network failures
   in a sandbox are not code errors). Existing `mado-v2` state must load unchanged.
 - Adversarial review (2026-12-19, aggressive user + malicious user via UI/state):
@@ -147,3 +153,46 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   claim human authorship. AI-generated art may have weak/no copyright protection in
   some jurisdictions, which is why provenance is stated plainly.
   Arphic stroke-data formalities: low risk, note only.
+
+## Mado — full design (Joe, 2026-12-19; "receita perfeita", art direction approved, do not change the art)
+- **Mado is the app/entry**, not one game among others. The room is the first scene;
+  lateral tools unlock by mastery demonstrated inside Mado: first the initial cards,
+  then the kana trainer ("a new game: kana symbols"), then kanji — only kanji from
+  words already lived in Mado. Unlock by mastery, never by time/streak. Shared
+  progress/metrics between Mado and the trainers; adaptive pace so fast learners
+  arrive fast. No streaks/scores/leaderboards; errors gentle, never reset progress,
+  but always show the right form and invite another try.
+- **Deterministic director + scene graph JSON, no free text.** A state machine picks
+  scenes from a written/reviewed JSON graph; input is tap/card only. Reasons:
+  economic (zero cost per user, no server/API) and child safety (finite, auditable
+  set of lines; generative AI can expose a child if it defects). Own JSON graph
+  preferred over Ink/Yarn/RiveScript (no new language for agents, easy handoff).
+- **Scene nodes on a travelable map** (open-world/dungeon-crawler feel): scenes lead
+  to scenes; you stay in a scene and it adapts to what you learn and forget
+  (memory across days). New scenes unlock as map nodes; growth = adding a node,
+  not inflating one graph. Each node is a place (the room is first) with its own
+  scene repertoire; lateral tools (kana, kanji) are nodes unlocked on the map.
+- **Future free-text chatbot layer, not now:** one day talking with the chatbot in
+  free text. The deterministic core is not disposable — it becomes the closed
+  vocabulary, metrics, scenes and safe layer a later chatbot (rules/RiveScript or a
+  contained model) answers inside of, within the known world. Build nothing now
+  that blocks that layer; build none of it now.
+- **Handheld UI:** the phone becomes a classic Japanese handheld, fullscreen,
+  vertical (screen on top, controls below) and horizontal (screen in the middle,
+  controls at the sides). Left: fixed round analog pad with a subtle D-pad cross
+  (D-pad face, analog behavior; the region around it accepts the touch). Right:
+  big A B C D buttons in a diamond, one per card. Bottom: SELECT and START.
+  L/R rotate the diorama (below).
+- **Art:** 90s handheld 2D pixel-art world, limited palette; kana text/cards in
+  crisp hi-res, deliberate contrast with the pixelated world (art direction and
+  legibility at once). Isometric diorama with 4 fixed angles, rotated by L/R.
+  The little green gender-neutral pictogram person walks the 2D node world;
+  other people other colors (color taught in-scene, not as a palette list).
+  Mascot ceremony marks that a choice is being made now; menu can change it.
+- **Curriculum:** kana sequence drives next-word choice (invisible curriculum),
+  themes mixed (semantic sets presented together interfere; scenes/themes mixed
+  do not), per-kana metrics, confusable kana contrasted directly (ぬ/め, る/ろ,
+  シ/ツ, ソ/ン). Dakuten/handakuten later in chapter 1 as transformation.
+  Evidence notes live with Joe (`mado-evidencias-pesquisa.md`): spaced retrieval
+  and dual coding are the strong mechanisms; streak removal costs retention and
+  the greeting ritual is the non-punitive reason to return.
