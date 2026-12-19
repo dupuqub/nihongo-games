@@ -238,3 +238,16 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   Evidence notes live with Joe (`mado-evidencias-pesquisa.md`): spaced retrieval
   and dual coding are the strong mechanisms; streak removal costs retention and
   the greeting ritual is the non-punitive reason to return.
+
+## ART: BITMAP ONLY — use the mockup itself (Joe, 2026-12-19, urgent)
+Joe's verdict on the CSS/SVG shell: horrible, nothing like the mockup.
+**No SVG/vector/CSS-drawn art. No generating new art to redo what exists.**
+The approved mockup images ARE the art: slice them into layers in `assets/`
+(shell-h.jpg / shell-v.jpg = mockup with screen blacked; room-day.jpg =
+crop of the mockup's screen, room-night = darkened/blue-shifted same crop;
+pad-*.png / btn-*-*.png = button/analog sprites cropped from the mockup for
+press scale/translate and analog tilt). Live content sits inside the screen
+rectangle (percentages in shared/handheld.css + mado/index.html); controls
+are transparent hotspots over the bitmap buttons. CSS is layout, hotspots,
+and crisp kana text cards only. Verify visually with headless Chromium
+screenshots against the mockup before reporting done — never syntax alone.

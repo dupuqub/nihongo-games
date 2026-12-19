@@ -14,11 +14,16 @@
 <title>ポケット Poketo</title>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared/handheld.css">
+<link rel="stylesheet" href="assets/bitmaps.css">
+<style>.hh-viewport{background-image:inherit}</style>
 <style>
 :root{--bg:#fbf7ef;--ink:#1d1a16;--soft:#6d655a;--card:#fff;--line:#e6ddcd;--red:#d6382d}
 *{box-sizing:border-box}
 body{font:16px/1.5 Inter,system-ui,sans-serif}
 main{position:relative}
+.hh-viewport{background-size:cover;background-position:center}
+h1,.sub,.hint{color:#fff;text-shadow:0 2px 6px #000c}
+a.cart{background:#fffdf6ee}
 h1{font:700 34px/1.05 "Zen Maru Gothic",sans-serif;margin:0 0 4px;padding-right:56px}
 .sub{color:var(--soft);margin:0 0 18px;font-size:14px}
 .carts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -64,5 +69,6 @@ a.cart:hover{border-color:var(--ink)}
 document.querySelectorAll('[data-snd]').forEach(el => el.replaceWith(Sound.button()));
 </script>
 <script src="shared/handheld.js"></script>
+<script>document.querySelector(".hh-viewport").classList.add("bmp-room-day")</script>
 </body>
 </html>

@@ -8,24 +8,34 @@
 (function () {
   if (document.querySelector('.hh-shell')) return;
   var home = document.body.dataset.home || '../';
-  var shell = document.createElement('div'); shell.className = 'hh-shell';
+  var bmp = document.createElement('link'); bmp.rel='stylesheet'; bmp.href = home + 'assets/bitmaps.css'; document.head.appendChild(bmp);
+  var shell = document.createElement('div'); shell.className = 'hh-shell ' + (innerWidth > innerHeight ? 'hh-h' : 'hh-v');
+  addEventListener('resize', function(){ shell.className = 'hh-shell ' + (innerWidth > innerHeight ? 'hh-h' : 'hh-v'); });
   var screen = document.createElement('div'); screen.className = 'hh-screen';
   var view = document.createElement('div'); view.className = 'hh-viewport';
   while (document.body.firstChild) view.appendChild(document.body.firstChild);
   screen.appendChild(view);
-  var controls = document.createElement('div'); controls.className = 'hh-controls';
+  var controls = document.createElement('div');
   controls.innerHTML =
-    '<button class="hh-pad" aria-label="direction pad"></button>' +
-    '<div class="hh-selstart">' +
-    '<button class="hh-ss" data-hh="select">SELECT</button>' +
-    '<button class="hh-ss" data-hh="start">START</button></div>' +
-    '<div class="hh-abcd">' +
-    '<button class="hh-ab hh-a" data-hh="a" aria-label="A">A</button>' +
-    '<button class="hh-ab hh-b" data-hh="b" aria-label="B">B</button>' +
-    '<button class="hh-ab hh-c" data-hh="c" aria-label="C">C</button>' +
-    '<button class="hh-ab hh-d" data-hh="d" aria-label="D">D</button></div>';
-  var brand=document.createElement('div');brand.className='hh-brand';brand.textContent='\u30dd\u30b1\u30c3\u30c8';brand.setAttribute('aria-label','Poketo');
-  shell.appendChild(screen); shell.appendChild(brand); shell.appendChild(controls);
+    '<button class="hh-hot hh-pad" aria-label="direction pad"></button>' +
+    '<button class="hh-hot hh-select" data-hh="select" aria-label="SELECT"></button>' +
+    '<button class="hh-hot hh-start" data-hh="start" aria-label="START"></button>' +
+    '<button class="hh-hot hh-a" data-hh="a" aria-label="A"></button>' +
+    '<button class="hh-hot hh-b" data-hh="b" aria-label="B"></button>' +
+    '<button class="hh-hot hh-c" data-hh="c" aria-label="C"></button>' +
+    '<button class="hh-hot hh-d" data-hh="d" aria-label="D"></button>';
+  var skin = document.createElement('div'); skin.className = 'hh-skin';
+  shell.appendChild(screen); shell.appendChild(skin); shell.appendChild(controls);
+  function paintSprites(){
+    var o = innerWidth > innerHeight ? 'h' : 'v';
+    skin.className = 'hh-skin bmp-shell-' + o;
+    controls.querySelectorAll('.hh-hot').forEach(function(b){
+      var k = b.classList.contains('hh-pad') ? 'pad' : b.dataset.hh;
+      b.className = b.className.replace(/ bmp-[a-z-]+/g,'');
+      if (k==='pad' || 'abcd'.indexOf(k)>=0) b.classList.add('bmp-' + (k==='pad'?'pad':'btn-'+k) + '-' + o);
+    });
+  }
+  paintSprites(); addEventListener('resize', paintSprites);
   document.body.appendChild(shell);
   document.body.classList.add('hh');
 
@@ -90,6 +100,10 @@
   });
   var pad = controls.querySelector('.hh-pad');
   pad.addEventListener('pointerdown', function (e) {
+    var img = pad;
+    if (img) { var r0 = pad.getBoundingClientRect();
+      img.style.transform = 'translate(' + ((e.clientX-r0.left)/r0.width-.5)*10 + '%,' + ((e.clientY-r0.top)/r0.height-.5)*10 + '%) scale(.97)'; }
+    setTimeout(function(){ if (img) img.style.transform=''; }, 180);
     var r = pad.getBoundingClientRect();
     var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) { confirm(); return; }

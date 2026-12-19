@@ -199,14 +199,68 @@ body{background:#e9dfc9}
   #screen{order:0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* BITMAP ONLY (Joe, 2026-12-19): shell + room are generated bitmaps
+   (../assets/), CSS is layout/hotspots/crisp cards only. No vector art. */
+body{background:#241a12;display:grid;place-items:center}
+#shell{position:relative;height:auto;width:min(100vw,calc(100dvh * .474));aspect-ratio:1008/2128;padding:0;gap:0;border-radius:0;box-shadow:none}
+#screen{position:absolute;left:5.75%;top:2.9%;width:88.3%;height:54.05%;background:#0a0c14;border-radius:2.5%;padding:0;box-shadow:none;overflow:hidden}
+#app{height:100%;border-radius:0;background-color:#0a0c14}
+#roomBox{flex:1;height:auto;min-height:0;background:transparent!important}
+#roomBox svg{opacity:0}
+#desk{flex:none;max-height:46%;background:linear-gradient(#10182acc,#10182ae6);box-shadow:none;padding:10px 10px 12px}
+.hh-brand{display:none}
+#controls{display:contents}
+#pad,#abcd,#selstart{display:contents}
+#pad,.ab,.ss{position:absolute;background:transparent!important;border:0;box-shadow:none;color:transparent;font-size:0;cursor:pointer;z-index:30;padding:0}
+#pad{left:10.4%;top:65.5%;width:26.8%;height:12.7%;border-radius:50%}
+#btnA{left:63.5%;top:63.9%;width:15.4%;height:7.3%;border-radius:50%}
+#btnB{left:49.6%;top:70.7%;width:15.4%;height:7.3%;border-radius:50%}
+#btnC{left:77.4%;top:70.7%;width:15.4%;height:7.3%;border-radius:50%}
+#btnD{left:63.5%;top:77.5%;width:15.4%;height:7.3%;border-radius:50%}
+#btnSelect{left:29%;top:87.8%;width:19%;height:3.6%}
+#btnStart{left:52%;top:87.8%;width:19%;height:3.6%}
+.lr{background:transparent;color:transparent;z-index:31}
+@media (orientation:landscape){
+ #shell{width:min(100vw,calc(100dvh * 1.9));aspect-ratio:2128/1120;}
+ #screen{left:23.1%;top:11.4%;width:53.85%;height:74.1%}
+ #pad{left:4.9%;top:32.1%;width:14.3%;height:27.2%}
+ #btnA{left:85.8%;top:25.4%;width:6.8%;height:12.9%}
+ #btnB{left:79.7%;top:38.4%;width:6.8%;height:12.9%}
+ #btnC{left:91.9%;top:38.4%;width:6.8%;height:12.9%}
+ #btnD{left:85.8%;top:51.3%;width:6.8%;height:12.9%}
+ #btnSelect{left:40.5%;top:88%;width:8.5%;height:6%}
+ #btnStart{left:52.5%;top:88%;width:8.5%;height:6%}
+}
+
+#pad{transition:transform .07s}
+
+
+
+
+.ab:active{transform:scale(.93) translateY(2%);filter:brightness(.92)}
+@media (orientation:landscape){
+ 
+ 
+ 
+ 
+ 
+}
+#desk{overflow:hidden}.toy{width:min(24%,110px)}.pic{width:min(30%,130px);height:auto;aspect-ratio:1}
+
+#screen{z-index:10}
+#skin{position:absolute;inset:0;background-size:100% 100%;pointer-events:none;z-index:20}
+#app{background-size:cover;background-position:center}
+#pad,.ab{background-size:contain;background-repeat:no-repeat;background-position:center}
 </style>
 </head>
 <body>
+<link rel="stylesheet" href="../assets/bitmaps.css">
 <div id="shell">
 <button class="lr" id="btnL" aria-label="rotate left">L</button>
 <button class="lr" id="btnR" aria-label="rotate right">R</button>
 <div id="screen">
-<div id="app">
+<div id="app" class="bmp-room-day">
   <div id="roomBox"></div>
   <button class="icon" id="back" hidden aria-label="back">←</button>
   <button class="icon" id="gear" aria-label="settings">⚙</button>
@@ -217,18 +271,19 @@ body{background:#e9dfc9}
   <div id="overlay" hidden></div>
 </div>
 </div>
+<div id="skin" class="bmp-shell-v"></div>
 <div class="hh-brand" aria-label="Poketo">ポケット</div>
 <div id="controls">
-  <button id="pad" aria-label="direction pad"></button>
+  <button id="pad" class="bmp-pad-v" aria-label="direction pad"></button>
   <div id="selstart">
     <button class="ss" id="btnSelect">SELECT</button>
     <button class="ss" id="btnStart">START</button>
   </div>
   <div id="abcd">
-    <button class="ab" id="btnA" aria-label="A">A</button>
-    <button class="ab" id="btnB" aria-label="B">B</button>
-    <button class="ab" id="btnC" aria-label="C">C</button>
-    <button class="ab" id="btnD" aria-label="D">D</button>
+    <button class="ab bmp-btn-a-v" id="btnA" aria-label="A">A</button>
+    <button class="ab bmp-btn-b-v" id="btnB" aria-label="B">B</button>
+    <button class="ab bmp-btn-c-v" id="btnC" aria-label="C">C</button>
+    <button class="ab bmp-btn-d-v" id="btnD" aria-label="D">D</button>
   </div>
 </div>
 </div>
@@ -419,8 +474,8 @@ function drawRoom() {
   // The wall continues left and right of the window on wide screens.
   // Painted wall: the 512 px tile is 102.4 SVG units; the room SVG is 620 pt for 400 units at most, so ≈159 pt per tile.
   const svgW = $('roomBox').querySelector('svg')?.getBoundingClientRect().width || 620;
-  $('roomBox').style.background = themed
-    ? `url(${T}room/${opts.time === 'night' ? 'wall-night' : 'wall'}.png) repeat calc(50% + ${svgW / 2}px) 0/${(102.4 * svgW / 400).toFixed(1)}px`
+  $('app').className = 'bmp-room-' + (opts.time === 'night' ? 'night' : 'day');
+  $('app').style.background = themed ? ''
     : $('roomBox').querySelector('svg > rect')?.getAttribute('fill') || '';
   placeBubble();
 }
@@ -951,6 +1006,13 @@ loadTheme().then(() => {
   showIdle(); blinkLoop();
 });
 }
+</script>
+<script>
+(function(){function paint(){var o=innerWidth>innerHeight?'h':'v';
+ document.getElementById('skin').className='bmp-shell-'+o;
+ document.getElementById('pad').className='bmp-pad-'+o;
+ 'abcd'.split('').forEach(function(k){document.getElementById('btn'+k.toUpperCase()).className='ab bmp-btn-'+k+'-'+o;});}
+ paint();addEventListener('resize',paint);})();
 </script>
 </body>
 </html>
