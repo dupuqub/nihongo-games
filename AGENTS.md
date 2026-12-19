@@ -137,3 +137,8 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   frantic double-tap (<700 ms) and the armed state expires in 4 s. Chaos clicking,
   drag, rotate, reload mid-selection/confirmation, back/forward, quota exhaustion,
   weather-cache and `?time`/`?weather` markup: no stuck state, no lock bypass.
+- License audit (2026-12-19): Open-Meteo attribution (CC BY 4.0) now in settings +
+  README; Google Fonts (Zen Maru Gothic, Klee One, Inter — SIL OFL) listed in README.
+  Open question for Joe: provenance of the ~150 picturebook PNGs in `themes/` is
+  undocumented — do not invent an origin; ask Joe how they were made/licensed.
+  Arphic stroke-data formalities: low risk, note only.

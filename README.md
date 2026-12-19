@@ -18,3 +18,5 @@ PolyForm Noncommercial 1.0.0: free to use, copy and change, but not for commerci
 
 - `kanji-draw/vendor/hanzi-writer.min.js` – [Hanzi Writer](https://github.com/chanind/hanzi-writer) 3.7.3, MIT License (`kanji-draw/vendor/LICENSE-hanzi-writer.txt`).
 - `kanji-draw/strokes.js` – stroke data from [animCJK](https://github.com/parsimonhi/animCJK), derived from Arphic fonts, under the Arphic Public License (`kanji-draw/LICENSE-strokes.txt`). Not covered by this repo's PolyForm license.
+- Weather in Mado: [Weather data by Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.
+- Fonts from Google Fonts, SIL Open Font License: Zen Maru Gothic and Klee One (Mado), Inter (shared pages).
