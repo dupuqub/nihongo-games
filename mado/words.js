@@ -165,6 +165,7 @@ window.MADO_THEMES = [
     { kana: 'さら', romaji: 'sara', pic: '🍽️' },
     { kana: 'スプーン', romaji: 'supūn', pic: '🥄' },
     { kana: 'ちゃわん', romaji: 'chawan', pic: '🍚', say: '茶碗' },
+    { kana: 'メニュー', romaji: 'menyū', pic: '📋' },
   ]},
   { id: 'clothes', words: [
     { kana: 'ふく', romaji: 'fuku', pic: '👕' },

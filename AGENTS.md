@@ -117,7 +117,9 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   (`person()` in mado/index.html, bathroom-sign figure; other colors for other people):
   ごめん (bow), りんごをたべる (を), onomatopoeia (ぱちぱち etc.), twin cards をヲ・ぢヂ・づヅ.
 - Katakana gaps close with drawable loanwords in the existing clusters (イルカ, オレンジ…).
-  ユ is still open (only stylistic ユキ or long ユニフォーム) — Joe's call, not yet made.
+  A kana does not need to start its carrier word; it can appear inside any word
+  (みかん = mi-ka-n) — Joe's rule, applies to all kana. ユ resolved that way:
+  メニュー (me-nyu-u, table cluster). Katakana basic is now 46/46.
 - Done in this slice: zero-text selection ceremony (decided, not locked), syllable cards, greeting ritual,
   pictogram scenes (ごめん, を, onomatopoeia, twins), katakana levy, dakuten-as-transformation.
 - Done next: handheld shell (vertical/horizontal, analog pad with D-pad cross,
@@ -128,7 +130,7 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   for box-3+ words rotating build / starts-with / read-without-voice / confusable
   contrast. First words now arrive あめ → いぬ → うみ (あ・い・う), not by cluster.
 - Next slice: scene-graph JSON + map nodes (room first), lateral-tool unlocks by
-  mastery, decide ユ; painted pictures for the new words (emoji fallback until then).
+  mastery; painted pictures for the new words (emoji fallback until then).
 - How to test: serve the repo root (`python3 -m http.server`), open `mado/` headless
   (Playwright) at phone (390×844) and desktop (1280×800). New profile: desk text is empty,
   3 toys; tap one (comes forward), tap the table (nothing saved in `mado-v2`), tap twice

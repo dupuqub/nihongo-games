@@ -652,7 +652,11 @@ const KANA_SEQ = [...'あいうえおかきくけこさしすせそたちつて�
   ...'ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ',
   ...'ゃゅょっぁぃぅぇぉャュョッァィゥェォー'];
 const themeOf = w => window.MADO_LESSONS.find(l => l.words.includes(w))?.id;
-const kanaOf = w => morae(w.kana.replace('？', '')).map(m => m[0]);
+// A kana need not start its carrier word (みかん = mi-ka-n); every kana in the
+// word counts, and a small kana also credits its full-size form (メニュー's ュ → ユ).
+const SMALL_FULL = { 'ゃ':'や','ゅ':'ゆ','ょ':'よ','ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','ゎ':'わ',
+  'ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ','ヮ':'ワ' };
+const kanaOf = w => [...w.kana.replace('？', '')].flatMap(ch => SMALL_FULL[ch] ? [ch, SMALL_FULL[ch]] : [ch]);
 function nextKana() {
   const known = new Set(met().flatMap(kanaOf));
   return KANA_SEQ.find(k => !known.has(k));
