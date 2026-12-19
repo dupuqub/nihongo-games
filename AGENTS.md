@@ -128,3 +128,12 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   Gear must offer no buddy swap. Play: new word shows syllable cards under the picture
   (り・ん・ご, with こ small above ご). No page errors (font/weather network failures
   in a sandbox are not code errors). Existing `mado-v2` state must load unchanged.
+- Adversarial review (2026-12-19, aggressive user + malicious user via UI/state):
+  saved state is sanitized on load (`cleanState`/`cleanWord`) — unknown buddy/home,
+  markup in `pace` (was notebook XSS), string `box` (NaN growth → tree stack overflow),
+  non-array `recent` (flow crash) and array `words` (progress silently unsaved) all
+  degrade to defaults. Play double-tap cannot start parallel flows (`inFlow` guard);
+  a new word is saved when met, not only after answering; reset confirm ignores a
+  frantic double-tap (<700 ms) and the armed state expires in 4 s. Chaos clicking,
+  drag, rotate, reload mid-selection/confirmation, back/forward, quota exhaustion,
+  weather-cache and `?time`/`?weather` markup: no stuck state, no lock bypass.

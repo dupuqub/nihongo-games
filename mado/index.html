@@ -219,10 +219,35 @@ const ALL = window.MADO_LESSONS.flatMap(l => l.words);
 // pace = turns between new words (adapts). recent = last answers (true/false).
 const KEY = 'mado-v2';
 const DEFAULTS = { buddy: null, buddyDecided: false, home: null, romaji: false, words: {}, pace: 6, recent: [], lastVisit: 0 };
+// Saved state is user-editable, so never trust its shape: unknown buddy/home,
+// markup in pace, a string box (NaN growth → the tree recurses forever) or a
+// non-array recent must degrade to defaults, not break the room or the notebook.
+const num = (v, d = 0) => Number.isFinite(+v) ? +v : d;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function cleanWord(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+  const count = v => Math.max(0, Math.floor(num(v)));
+  return { box: clamp(Math.floor(num(s.box)), 0, 5), right: count(s.right), wrong: count(s.wrong),
+    heard: count(s.heard), silent: count(s.silent), slow: count(s.slow),
+    lastSeen: Math.max(0, num(s.lastSeen)), ...(typeof s.lastOk === 'boolean' ? { lastOk: s.lastOk } : {}) };
+}
+function cleanState(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return structuredClone(DEFAULTS);
+  const buddy = Object.hasOwn(BUDDIES, v.buddy) ? v.buddy : null;
+  const words = {};
+  if (v.words && typeof v.words === 'object' && !Array.isArray(v.words))
+    for (const [k, s] of Object.entries(v.words).slice(0, 5000)) { const w = cleanWord(s); if (w) words[k] = w; }
+  return { buddy, buddyDecided: !!buddy && v.buddyDecided !== false, // a buddy from before the lock counts as decided
+    home: ['tokyo', 'osaka'].includes(v.home) ? v.home : null,
+    romaji: v.romaji === true, words,
+    pace: clamp(Math.round(num(v.pace, DEFAULTS.pace)), 4, 12),
+    recent: Array.isArray(v.recent) ? v.recent.filter(x => typeof x === 'boolean').slice(-20) : [],
+    lastVisit: Math.max(0, num(v.lastVisit)) };
+}
 function load() {
   try {
     const v2 = JSON.parse(localStorage.getItem(KEY));
-    if (v2) return { ...DEFAULTS, ...v2, buddyDecided: v2.buddyDecided ?? !!v2.buddy }; // a buddy from before the lock counts as decided
+    if (v2) return cleanState(v2);
     // Coming from the first version: keep buddy, home, and what was learned.
     const v1 = JSON.parse(localStorage.getItem('mado-v1'));
     if (v1) {
@@ -231,7 +256,7 @@ function load() {
         const old = v1.words?.[w.kana];
         if (v1.done?.includes(l.id) || old) words[w.kana] = { box: v1.done?.includes(l.id) ? 3 : Math.min(2, old.right), right: old?.right || 0, wrong: old?.wrong || 0, heard: 0, silent: old?.right || 0, slow: 0, lastSeen: old?.lastSeen || Date.now() };
       }
-      return { ...DEFAULTS, buddy: v1.buddy, buddyDecided: !!v1.buddy, home: v1.home, romaji: v1.romaji, words };
+      return cleanState({ buddy: v1.buddy, buddyDecided: !!v1.buddy, home: v1.home, romaji: v1.romaji, words });
     }
   } catch {}
   return structuredClone(DEFAULTS);
@@ -409,6 +434,7 @@ const miniBuddy = id => themed ? `<img src="${T}buddy/${id}-idle.png" alt="">` :
 
 // ================= IDLE: the room, a play button, the notebook =================
 let token = 0; // bumps when leaving the flow, so its pending steps stop
+let inFlow = false; // a double-tap on play must not start two flows at once
 
 // Greetings are a ritual, not vocabulary: the buddy says the one that fits Japan's
 // real hour at the window. Late night gets the long form.
@@ -421,7 +447,7 @@ function greeting() {
 }
 
 function showIdle() {
-  token++;
+  token++; inFlow = false;
   $('back').hidden = true; $('gear').hidden = false; $('book').hidden = false;
   if (!state.buddy || !state.home) return showFirstTime();
   drawRoom(); shown = ''; refreshOutside();
@@ -435,7 +461,7 @@ function showIdle() {
 // Tapping the table puts it back — nothing is saved until the second tap.
 // Then the same, silently, for the two windows (Tokyo / Osaka).
 function showFirstTime() {
-  token++;
+  token++; inFlow = false;
   bubble(null); $('gear').hidden = true; $('book').hidden = true; $('back').hidden = true;
   drawRoom();
   const stage = !state.buddy ? 'buddy' : 'home';
@@ -494,7 +520,7 @@ $('book').addEventListener('click', showNotebook);
 
 // ================= SETTINGS =================
 function showSettings(firstTime = false) {
-  token++;
+  token++; inFlow = false;
   bubble(null); $('gear').hidden = true; $('book').hidden = true; $('back').hidden = firstTime;
   drawRoom();
   const homes = [['tokyo', 'とうきょう'], ['osaka', 'おおさか']];
@@ -518,8 +544,13 @@ function showSettings(firstTime = false) {
     else if (b.id === 'romaji') { state.romaji = !state.romaji; save(); showSettings(firstTime); }
     else if (b.id === 'test') { say('こんにちは'); setTimeout(() => { if ($('voiceNote')) $('voiceNote').hidden = Sound.hasJapaneseVoice(); }, 400); }
     else if (b.id === 'reset') {
-      if (b.dataset.armed) { Object.assign(state, structuredClone(DEFAULTS)); save(); showFirstTime(); }
-      else { b.dataset.armed = 1; b.textContent = 'リセット？ ✓'; }
+      // Two taps, but not a frantic double-tap: the confirm only counts after a beat,
+      // and the armed state expires on its own.
+      if (b.dataset.armed && Date.now() - +b.dataset.armed > 700) { Object.assign(state, structuredClone(DEFAULTS)); save(); showFirstTime(); }
+      else if (!b.dataset.armed) {
+        b.dataset.armed = Date.now(); b.textContent = 'リセット？ ✓';
+        setTimeout(() => { if (b.isConnected && b.dataset.armed) { delete b.dataset.armed; b.textContent = 'リセット'; } }, 4000);
+      }
     }
     else if (b.id === 'go') { $('desk').onclick = null; showIdle(); }
   };
@@ -638,6 +669,8 @@ async function listen(f, alive) {
 }
 
 async function flow() {
+  if (inFlow) return;
+  inFlow = true;
   const my = ++token, alive = () => my === token;
   $('back').hidden = false; $('gear').hidden = true; $('book').hidden = true;
   const session = { turn: 0, sinceNew: Math.floor(state.pace / 2), soon: [], last: null };
@@ -653,7 +686,7 @@ async function flow() {
 
     if (pick.kind === 'new') {
       st = state.words[f.key] = { box: 0, right: 0, wrong: 0, heard: 0, silent: 0, slow: 0, lastSeen: Date.now() };
-      session.sinceNew = 0;
+      session.sinceNew = 0; save(); // met is met, even if the page closes before the answer
       await listen(f, alive); if (!alive()) return;
     } else if (pick.kind === 'hear') {
       await listen(f, alive); if (!alive()) return;
