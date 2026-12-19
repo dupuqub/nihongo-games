@@ -139,6 +139,9 @@ Drawing uses its own key `kanji-draw-v1` (drawing is a separate skill). Don't re
   weather-cache and `?time`/`?weather` markup: no stuck state, no lock bypass.
 - License audit (2026-12-19): Open-Meteo attribution (CC BY 4.0) now in settings +
   README; Google Fonts (Zen Maru Gothic, Klee One, Inter — SIL OFL) listed in README.
-  Open question for Joe: provenance of the ~150 picturebook PNGs in `themes/` is
-  undocumented — do not invent an origin; ask Joe how they were made/licensed.
+  Art provenance (answered by Joe, 2026-12-19): the picturebook art in `themes/` is
+  AI-generated (by Astra, as far as he recalls), by various models — Anthropic,
+  OpenAI, Meta, etc. — curated/selected for the project. Recorded in README; never
+  claim human authorship. AI-generated art may have weak/no copyright protection in
+  some jurisdictions, which is why provenance is stated plainly.
   Arphic stroke-data formalities: low risk, note only.
