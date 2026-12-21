@@ -251,3 +251,13 @@ rectangle (percentages in shared/handheld.css + mado/index.html); controls
 are transparent hotspots over the bitmap buttons. CSS is layout, hotspots,
 and crisp kana text cards only. Verify visually with headless Chromium
 screenshots against the mockup before reporting done — never syntax alone.
+
+## Recovered images (2026-12-20)
+The 14 Poketo bitmap layers (shell-h/v, room-day/night, pad-h/v, btn-a/b/c/d-h/v)
+exist in the app only as base64 data URIs in `assets/bitmaps.css`, because the
+agent push route is UTF-8-only (binary rejected, no git credentials). At Joe's
+request they were extracted back out and stored in `recovered-images/` as
+`<name>.b64` text files, byte-identical to the data URIs, with a README there
+explaining the history and the decode command. If you gain a binary-capable
+push route, commit the decoded image files into `recovered-images/` and remove
+the `.b64` versions.
